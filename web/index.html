@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="spotify">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OmniSound Ultra v1.0</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff6b35'/%3E%3Cstop offset='1' stop-color='%23ff2e93'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%2312121a'/%3E%3Ccircle cx='32' cy='32' r='21' fill='none' stroke='url(%23g)' stroke-width='2.6'/%3E%3Crect x='18' y='26' width='4' height='12' rx='2' fill='url(%23g)'/%3E%3Crect x='24' y='21' width='4' height='22' rx='2' fill='url(%23g)'/%3E%3Crect x='30' y='17' width='4' height='30' rx='2' fill='url(%23g)'/%3E%3Crect x='36' y='22' width='4' height='20' rx='2' fill='url(%23g)'/%3E%3Crect x='42' y='27' width='4' height='10' rx='2' fill='url(%23g)'/%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #0b0b0f; --bg-sidebar: rgba(20,20,28,var(--panel-alpha,0.68));
+      --bg-surface: rgba(255,255,255,0.07); --bg-surface-hover: rgba(255,255,255,0.13);
+      --bg-player: rgba(14,14,18,0.92); --border-subtle: rgba(255,255,255,0.11);
+      --accent: #1DB954; --accent-glow: rgba(29,185,84,0.36); --accent-text: #000000;
+      --glass-blur: 28px; --bg-bright: 0.42;
+      --mesh-c1: #1DB954; --mesh-c2: #6366F1; --mesh-c3: #0F172A;
+    }
+    html[data-theme="spotify"] {
+      --bg-main: #000000; --bg-sidebar: rgba(8,8,10,var(--panel-alpha,0.92));
+      --bg-surface: rgba(24,24,28,0.78); --bg-surface-hover: rgba(40,40,46,0.9);
+      --bg-player: rgba(8,8,10,0.96); --accent: #1DB954; --accent-glow: rgba(29,185,84,0.36); --accent-text: #000;
+    }
+    html[data-theme="apple"] { --bg-main: #0b0b0f; --accent: #FA243C; --accent-glow: rgba(250,36,60,0.45); --accent-text: #fff; }
+    html[data-theme="yandex"] { --bg-main: #09090b; --border-subtle: rgba(255,204,0,0.16); --accent: #FFCC00; --accent-glow: rgba(255,204,0,0.4); --accent-text: #000; }
+    html[data-theme="soundcloud"] { --bg-main: #111111; --border-subtle: rgba(255,85,0,0.22); --accent: #FF5500; --accent-glow: rgba(255,85,0,0.45); --accent-text: #fff; }
+
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg-main); color: #fff; margin: 0; overflow: hidden; user-select: none; }
+    input:-webkit-autofill { -webkit-text-fill-color: #fff !important; transition: background-color 9999s ease-in-out 0s; }
+
+    #custom-bg-layer { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: none; }
+    #custom-bg-video, #custom-bg-img { width: 100%; height: 100%; object-fit: cover; filter: brightness(var(--bg-bright)); }
+    #mesh-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.35; transition: opacity 0.6s, background 1.2s;
+      background: radial-gradient(circle at 18% 22%, var(--mesh-c1) 0%, transparent 45%), radial-gradient(circle at 82% 28%, var(--mesh-c2) 0%, transparent 48%), radial-gradient(circle at 50% 85%, var(--mesh-c3) 0%, transparent 55%);
+      filter: blur(75px) saturate(1.4);
+    }
+    #cover-ambient-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+      background-size: cover; background-position: center; filter: blur(95px) saturate(1.5) brightness(0.32); transform: scale(1.2); transition: opacity 0.8s;
+    }
+    html[data-theme="apple"] #cover-ambient-bg.has-cover { opacity: 0.45; }
+
+    #snow-canvas { position: fixed; inset: 0; z-index: 45; pointer-events: none; display: none; }
+    html.newyear #snow-canvas { display: block; }
+    #garland { position: fixed; top: 0; left: 0; right: 0; height: 14px; z-index: 46; pointer-events: none; display: none; justify-content: space-around; align-items: flex-start; padding: 0 12px; }
+    html.newyear #garland { display: flex; }
+    .bulb { width: 7px; height: 10px; border-radius: 50%; margin-top: -2px; animation: twinkle 2.4s ease-in-out infinite alternate; }
+    .bulb:nth-child(4n+1) { background: #ff4d6d; box-shadow: 0 0 10px #ff4d6d; }
+    .bulb:nth-child(4n+2) { background: #ffd166; box-shadow: 0 0 10px #ffd166; animation-delay: 0.6s; }
+    .bulb:nth-child(4n+3) { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation-delay: 1.2s; }
+    .bulb:nth-child(4n+4) { background: #4ade80; box-shadow: 0 0 10px #4ade80; animation-delay: 1.8s; }
+    @keyframes twinkle { 0% { opacity: 0.35; transform: scale(0.85); } 100% { opacity: 1; transform: scale(1.1); } }
+
+    .glass-panel { background: var(--bg-surface); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); border: 1px solid var(--border-subtle); }
+    .sidebar-bg { background: var(--bg-sidebar); backdrop-filter: blur(var(--glass-blur)); -webkit-backdrop-filter: blur(var(--glass-blur)); border-right: 1px solid var(--border-subtle); }
+    .player-bg { background: var(--bg-player); backdrop-filter: blur(calc(var(--glass-blur) + 8px)); -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 8px)); border-top: 1px solid var(--border-subtle); }
+
+    .accent-bg { background-color: var(--accent); color: var(--accent-text); }
+    .accent-text { color: var(--accent); }
+    .accent-border { border-color: var(--accent); }
+    .accent-shadow { box-shadow: 0 0 22px var(--accent-glow); }
+
+    .surface-card { background: var(--bg-surface); border: 1px solid var(--border-subtle); transition: transform 0.18s, background 0.18s; }
+    .surface-card:hover { background: var(--bg-surface-hover); transform: translateY(-2px); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.18); border-radius: 999px; }
+
+    .seek-track { position: relative; flex: 1; height: 18px; display: flex; align-items: center; cursor: pointer; }
+    .seek-rail { position: relative; width: 100%; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.18); transition: height 0.15s; }
+    .seek-track:hover .seek-rail, .seek-track.dragging .seek-rail { height: 6px; }
+    .seek-fill { height: 100%; border-radius: 999px; background: var(--accent); width: 0%; pointer-events: none; position: relative; }
+    .seek-thumb {
+      position: absolute; right: -6px; top: 50%; transform: translateY(-50%) scale(0);
+      width: 12px; height: 12px; border-radius: 50%; background: #fff;
+      box-shadow: 0 0 10px rgba(0,0,0,0.6); transition: transform 0.14s;
+    }
+    .seek-track:hover .seek-thumb, .seek-track.dragging .seek-thumb { transform: translateY(-50%) scale(1); }
+
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: rgba(255,255,255,0.18); height: 4px; border-radius: 999px; outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+    .eq-slider { writing-mode: vertical-lr; direction: rtl; width: 6px !important; height: 136px !important; }
+
+    .lyric-line { transition: all 0.3s ease; filter: blur(1px); opacity: 0.42; transform: scale(0.97); transform-origin: left center; }
+    .lyric-line:hover { filter: blur(0); opacity: 0.85; }
+    .lyric-line.active { filter: blur(0); opacity: 1; transform: scale(1.03); color: #fff; text-shadow: 0 0 24px var(--accent-glow); }
+
+    @keyframes eqBounce { 0%, 100% { height: 20%; } 50% { height: 100%; } }
+    .eq-bar { width: 3px; background: var(--accent); border-radius: 2px; animation: eqBounce 0.7s ease-in-out infinite; }
+    .eq-bar:nth-child(2) { animation-delay: 0.2s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.4s; }
+
+    .chord-pill { color: var(--accent); font-weight: 800; }
+    @keyframes slideUpFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    .toast-enter { animation: slideUpFade 0.22s ease forwards; }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden text-white">
+
+  <div id="custom-bg-layer">
+    <video id="custom-bg-video" autoplay loop muted playsinline class="hidden"></video>
+    <img id="custom-bg-img" class="hidden" alt="" />
+  </div>
+  <div id="mesh-bg"></div>
+  <div id="cover-ambient-bg"></div>
+  <canvas id="snow-canvas"></canvas>
+  <div id="garland"></div>
+
+  <div class="relative z-10 flex flex-1 overflow-hidden">
+    <div id="mobile-overlay" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar-bg fixed lg:static inset-y-0 left-0 z-40 w-64 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-300 shrink-0">
+      <div class="p-4 flex items-center justify-between border-b border-white/10">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-[#12121a] border border-white/15 flex items-center justify-center shadow-lg">
+            <svg viewBox="0 0 64 64" class="w-7 h-7">
+              <defs><linearGradient id="osg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b35"/><stop offset="1" stop-color="#ff2e93"/></linearGradient></defs>
+              <circle cx="32" cy="32" r="24" fill="none" stroke="url(#osg)" stroke-width="3.2"/>
+              <rect x="16" y="25" width="4.5" height="14" rx="2.2" fill="url(#osg)"/>
+              <rect x="23" y="20" width="4.5" height="24" rx="2.2" fill="url(#osg)"/>
+              <rect x="30" y="15" width="4.5" height="34" rx="2.2" fill="url(#osg)"/>
+              <rect x="37" y="21" width="4.5" height="22" rx="2.2" fill="url(#osg)"/>
+              <rect x="44" y="26" width="4.5" height="12" rx="2.2" fill="url(#osg)"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-extrabold tracking-tight text-sm leading-tight">OmniSound <span class="accent-text">1.0</span></div>
+            <div class="text-[10px] text-zinc-400 font-medium" id="brand-sub">New Year Edition ❄️</div>
+          </div>
+        </div>
+        <button class="lg:hidden p-1.5 rounded-lg hover:bg-white/10" onclick="toggleMobileSidebar(false)"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="px-3 pt-3 pb-2">
+        <div class="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold px-1 mb-1.5">Стиль площадки</div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button onclick="setTheme('apple')" data-theme-btn="apple" class="theme-btn px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-white/10 hover:bg-white/10 transition"><span class="w-2.5 h-2.5 rounded-full bg-[#FA243C]"></span> Apple</button>
+          <button onclick="setTheme('spotify')" data-theme-btn="spotify" class="theme-btn px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-white/10 hover:bg-white/10 transition"><span class="w-2.5 h-2.5 rounded-full bg-[#1DB954]"></span> Spotify</button>
+          <button onclick="setTheme('yandex')" data-theme-btn="yandex" class="theme-btn px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-white/10 hover:bg-white/10 transition"><span class="w-2.5 h-2.5 rounded-full bg-[#FFCC00]"></span> Яндекс</button>
+          <button onclick="setTheme('soundcloud')" data-theme-btn="soundcloud" class="theme-btn px-2 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border border-white/10 hover:bg-white/10 transition"><span class="w-2.5 h-2.5 rounded-full bg-[#FF5500]"></span> SoundCloud</button>
+        </div>
+      </div>
+
+      <nav class="px-3 py-2 space-y-1 flex-1 overflow-y-auto">
+        <button onclick="switchTab('home')" data-tab="home" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="home" class="w-4 h-4"></i> Главная</button>
+        <button onclick="switchTab('wave')" data-tab="wave" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="sparkles" class="w-4 h-4"></i> Моя волна</button>
+        <button onclick="switchTab('search')" data-tab="search" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="search" class="w-4 h-4"></i> Поиск</button>
+        <button onclick="switchTab('library')" data-tab="library" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="heart" class="w-4 h-4"></i> Любимые <span id="sidebar-liked-count" class="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-zinc-300 font-bold">0</span></button>
+        <button onclick="switchTab('subs')" data-tab="subs" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="users" class="w-4 h-4"></i> Подписки <span id="sidebar-subs-count" class="ml-auto text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-zinc-300 font-bold">0</span></button>
+        <button onclick="switchTab('history')" data-tab="history" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="history" class="w-4 h-4"></i> История</button>
+        <button onclick="switchTab('lyrics')" data-tab="lyrics" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="guitar" class="w-4 h-4"></i> Тексты & Аккорды</button>
+        <button onclick="switchTab('eq')" data-tab="eq" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="sliders" class="w-4 h-4"></i> Эквалайзер и FX</button>
+        <button onclick="switchTab('customize')" data-tab="customize" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="paintbrush" class="w-4 h-4"></i> Кастомизация</button>
+        <button onclick="switchTab('wrapped')" data-tab="wrapped" class="nav-btn w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition hover:bg-white/10"><i data-lucide="bar-chart-3" class="w-4 h-4"></i> Wrapped</button>
+
+        <div class="pt-2.5 mt-2 border-t border-white/10">
+          <button onclick="openImportModal()" class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold accent-bg hover:opacity-90 transition accent-shadow"><i data-lucide="download-cloud" class="w-4 h-4"></i> Импорт треков</button>
+        </div>
+
+        <div class="pt-3">
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <span class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Плейлисты</span>
+            <button onclick="openCreatePlaylistModal()" class="p-1 rounded-lg hover:bg-white/10 text-zinc-300"><i data-lucide="plus" class="w-4 h-4"></i></button>
+          </div>
+          <div id="sidebar-playlists" class="space-y-1"></div>
+        </div>
+      </nav>
+
+      <div class="p-3 border-t border-white/10 space-y-2">
+        <button onclick="openNetworkModal()" class="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition text-[11px] text-zinc-300">
+          <span class="flex items-center gap-1.5"><i data-lucide="globe" class="w-3.5 h-3.5 accent-text"></i> Сеть</span>
+          <span id="net-badge-label" class="font-bold text-emerald-400">Авто</span>
+        </button>
+        <button onclick="toggleExplicitMode()" class="w-full flex items-center justify-between px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 transition text-xs">
+          <span class="flex items-center gap-2 font-semibold"><span class="px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 font-black text-[10px]">18+</span>Без цензуры</span>
+          <span id="explicit-badge-state" class="text-[10px] font-bold text-emerald-400">ВКЛ</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+      <header class="h-14 px-4 lg:px-6 flex items-center justify-between border-b border-white/10 shrink-0 glass-panel">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1 max-w-2xl">
+          <button class="lg:hidden p-2 rounded-xl hover:bg-white/10 shrink-0" onclick="toggleMobileSidebar(true)"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <div class="flex items-center flex-1 bg-white/5 border border-white/10 rounded-full pl-3.5 pr-1.5 py-1 focus-within:border-white/30 transition gap-2">
+            <svg viewBox="0 0 32 20" class="w-6 h-4 shrink-0" title="SoundCloud Direct Engine"><path fill="#FF5500" d="M12.6 17h12.2c2.4 0 4.2-1.8 4.2-4.1 0-2.1-1.6-3.9-3.7-4.1-.3-3.7-3.4-6.6-7.2-6.6-1.9 0-3.6.7-4.9 1.9-.3.3-.6.6-.6 1.1V17zm-2.4 0h1.4V5.6c0-.4-.3-.7-.7-.7s-.7.3-.7.7V17zm-2.5 0h1.4V7.8c0-.4-.3-.7-.7-.7s-.7.3-.7.7V17zm-2.5 0h1.4v-7c0-.4-.3-.7-.7-.7s-.7.3-.7.7v7zm-2.4 0h1.3v-4.6c0-.4-.3-.7-.6-.7-.4 0-.7.3-.7.7V17z"/></svg>
+            <input id="global-search-input" type="text" autocomplete="off" placeholder="Артист, трек, альбом или плейлист..." onkeydown="if(event.key==='Enter') runSearch()" class="w-full bg-transparent text-sm text-white placeholder-zinc-400 focus:outline-none min-w-0" />
+            <button onclick="runSearch()" class="px-4 py-1 rounded-full accent-bg text-xs font-bold hover:opacity-90 transition shrink-0">Найти</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 ml-3">
+          <button onclick="toggleNewYearMode()" id="btn-newyear" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm transition" title="Новогоднее оформление">🎄</button>
+          <button onclick="openSleepTimerModal()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center gap-1.5 text-xs font-medium"><i data-lucide="moon" class="w-4 h-4"></i><span id="sleep-timer-label" class="hidden md:inline">Сон</span></button>
+          <button onclick="toggleRightPanel()" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10"><i data-lucide="panel-right" class="w-4 h-4"></i></button>
+        </div>
+      </header>
+
+      <div id="main-scroll" class="flex-1 overflow-y-auto p-4 lg:p-6 pb-28">
+        <div id="view-container" class="max-w-6xl mx-auto"></div>
+      </div>
+    </main>
+
+    <!-- RIGHT DRAWER -->
+    <aside id="right-panel" class="hidden xl:flex w-80 sidebar-bg border-l border-white/10 border-r-0 flex-col shrink-0">
+      <div class="p-2.5 border-b border-white/10 grid grid-cols-3 gap-1">
+        <button onclick="setRightPanelTab('queue')" id="rp-tab-queue" class="py-1.5 rounded-lg text-[11px] font-bold bg-white/10 text-white transition">Очередь</button>
+        <button onclick="setRightPanelTab('lyrics')" id="rp-tab-lyrics" class="py-1.5 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition">Текст</button>
+        <button onclick="setRightPanelTab('chords')" id="rp-tab-chords" class="py-1.5 rounded-lg text-[11px] font-bold text-zinc-400 hover:text-white transition">Аккорды</button>
+      </div>
+      <div id="right-panel-content" class="flex-1 overflow-y-auto p-3"></div>
+    </aside>
+  </div>
+
+  <!-- BOTTOM PLAYER -->
+  <footer class="player-bg relative z-30 shrink-0 px-4 lg:px-6 py-2.5">
+    <div class="max-w-[1600px] mx-auto grid grid-cols-[minmax(0,1fr)_minmax(280px,1.5fr)_minmax(0,1fr)] items-center gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="player-cover" onclick="openFullscreenPlayer()" class="w-12 h-12 rounded-xl overflow-hidden shrink-0 cursor-pointer hover:scale-105 transition shadow-lg bg-white/10"></div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="player-title" class="font-bold text-sm truncate cursor-pointer hover:underline" onclick="openFullscreenPlayer()">Выберите трек</span>
+            <span id="player-explicit" class="hidden px-1 rounded bg-zinc-700 text-[9px] font-black text-zinc-200 shrink-0">E</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs text-zinc-400">
+            <span id="player-artist" class="truncate hover:underline cursor-pointer" onclick="if(state.currentTrack) quickSearch(state.currentTrack.artist)">OmniSound 1.0</span>
+          </div>
+        </div>
+        <button onclick="toggleLikeCurrent()" id="player-like-btn" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition shrink-0"><i data-lucide="heart" class="w-4 h-4"></i></button>
+        <button onclick="openAddToPlaylistModal(state.currentTrack)" class="hidden md:flex p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition shrink-0"><i data-lucide="list-plus" class="w-4 h-4"></i></button>
+      </div>
+
+      <div class="flex flex-col items-center gap-1 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="toggleShuffle()" id="btn-shuffle" class="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 transition hidden sm:flex"><i data-lucide="shuffle" class="w-4 h-4"></i></button>
+          <button onclick="prevTrack()" class="p-1.5 rounded-full hover:bg-white/10 text-white transition"><i data-lucide="skip-back" class="w-5 h-5 fill-current"></i></button>
+          <button onclick="togglePlay()" id="btn-play-main" class="w-9 h-9 rounded-full accent-bg flex items-center justify-center hover:scale-105 active:scale-95 transition accent-shadow"><i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i></button>
+          <button onclick="nextTrack()" class="p-1.5 rounded-full hover:bg-white/10 text-white transition"><i data-lucide="skip-forward" class="w-5 h-5 fill-current"></i></button>
+          <button onclick="cycleRepeat()" id="btn-repeat" class="p-1.5 rounded-full hover:bg-white/10 text-zinc-400 transition hidden sm:flex relative"><i data-lucide="repeat" class="w-4 h-4"></i><span id="repeat-one-badge" class="hidden absolute -top-0.5 -right-0.5 text-[8px] font-black accent-bg rounded-full w-3.5 h-3.5 flex items-center justify-center">1</span></button>
+        </div>
+        <div class="w-full flex items-center gap-2.5">
+          <span id="player-time-current" class="text-[11px] font-mono tabular-nums text-zinc-400 w-11 text-right shrink-0">0:00</span>
+          <div id="seek-track" class="seek-track">
+            <div class="seek-rail">
+              <div id="seek-fill" class="seek-fill"><div class="seek-thumb"></div></div>
+              <div id="player-comment-pins" class="absolute inset-0 pointer-events-none"></div>
+            </div>
+          </div>
+          <span id="player-time-total" class="text-[11px] font-mono tabular-nums text-zinc-400 w-11 text-left shrink-0">0:00</span>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <span id="fx-active-pill" class="hidden xl:inline-block text-[10px] font-black accent-text tracking-wider"></span>
+        <button onclick="switchTab('lyrics')" class="p-2 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white hidden md:flex" title="Тексты & Аккорды"><i data-lucide="guitar" class="w-4 h-4"></i></button>
+        <div class="hidden sm:flex items-center gap-2 w-28">
+          <button onclick="toggleMute()" class="text-zinc-400 hover:text-white"><i data-lucide="volume-2" class="w-4 h-4"></i></button>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.85" oninput="setVolume(this.value)" class="w-full" />
+        </div>
+        <button onclick="openFullscreenPlayer()" class="p-2 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- FULLSCREEN -->
+  <div id="fullscreen-player" class="fixed inset-0 z-50 hidden flex-col bg-black/95 backdrop-blur-3xl overflow-hidden">
+    <div id="fs-cover-bg" class="absolute inset-0 bg-cover bg-center opacity-30 blur-3xl scale-125 pointer-events-none"></div>
+    <div class="relative z-10 flex items-center justify-between p-5 border-b border-white/10">
+      <span class="text-xs font-bold uppercase tracking-widest text-zinc-400">Now Playing • OmniSound v1.0</span>
+      <button onclick="closeFullscreenPlayer()" class="p-2.5 rounded-full bg-white/10 hover:bg-white/20 transition"><i data-lucide="chevron-down" class="w-5 h-5"></i></button>
+    </div>
+    <div class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-2 gap-8 p-6 lg:p-12 overflow-y-auto items-center max-w-6xl mx-auto w-full">
+      <div class="flex flex-col items-center text-center">
+        <div id="fs-cover" class="w-64 h-64 sm:w-80 sm:h-80 rounded-3xl overflow-hidden shadow-2xl mb-6 border border-white/15 bg-white/10"></div>
+        <h2 id="fs-title" class="text-2xl sm:text-3xl font-black mb-1">—</h2>
+        <p id="fs-artist" class="text-zinc-400 text-base mb-5">—</p>
+        <div class="flex items-center gap-4">
+          <button onclick="prevTrack()" class="p-3 rounded-full bg-white/10 hover:bg-white/20"><i data-lucide="skip-back" class="w-6 h-6 fill-current"></i></button>
+          <button onclick="togglePlay()" id="fs-play-btn" class="w-14 h-14 rounded-full accent-bg flex items-center justify-center accent-shadow hover:scale-105 transition"><i data-lucide="play" class="w-7 h-7 fill-current ml-0.5"></i></button>
+          <button onclick="nextTrack()" class="p-3 rounded-full bg-white/10 hover:bg-white/20"><i data-lucide="skip-forward" class="w-6 h-6 fill-current"></i></button>
+        </div>
+      </div>
+      <div class="h-80 lg:h-[440px] overflow-y-auto pr-2 space-y-4" id="fs-lyrics-box"></div>
+    </div>
+  </div>
+
+  <!-- MODAL -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div id="modal-content" class="glass-panel rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl border border-white/15"></div>
+  </div>
+  <div id="toast-container" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const API = "";
+    const STORAGE_KEY = "omnisound_v1_final";
+    const EQ_FREQS = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+    const EQ_PRESETS = { "Flat":[0,0,0,0,0,0,0,0,0,0], "Bass Boost":[7,6,5,2,0,0,0,1,2,2], "Phonk/808":[9,8,5,1,-2,0,3,4,3,2], "Rock/Metal":[4,3,1,-1,-2,1,3,4,5,4], "Vocal":[-2,-2,-1,1,4,5,4,2,0,-1] };
+    const PALETTES = [["#1DB954","#064e3b","#facc15"],["#FA243C","#1e1b4b","#38bdf8"],["#FF5500","#27272a","#f43f5e"],["#FFCC00","#18181b","#a855f7"],["#ec4899","#1f2937","#22d3ee"]];
+
+    const trackRegistry = new Map(), artistRegistry = new Map(), albumRegistry = new Map(), listCache = {};
+    function registerTracks(key, tracks) {
+      listCache[key] = tracks || [];
+      (tracks || []).forEach(t => { trackRegistry.set(t.id, t); if (t.is_liked) state.likedIds.add(t.id); });
+    }
+
+    const state = {
+      theme: "spotify", newYear: true, activeTab: "home", rightPanelTab: "queue", lyricsSubTab: "lyrics",
+      customBgUrl: "", customBgKind: "", customAccent: "", glassBlur: 28, panelAlpha: 0.68, bgBrightness: 0.42,
+      networkMode: "auto", proxyUrl: "http://127.0.0.1:10809", proxyActive: false,
+      searchCategory: "all", searchQuery: "",
+      searchData: { tracks: [], artists: [], albums: [], playlists: [] },
+      queue: [], queueIndex: -1, currentTrack: null, isPlaying: false, isLoading: false, isCrossfading: false,
+      volume: 0.85, muted: false, shuffle: false, repeat: "off", explicitEnabled: true,
+      likedIds: new Set(), likedTracks: [], subIds: new Set(), subscriptions: [], historyTracks: [], playlists: [],
+      activePlaylistId: null, activePlaylistData: null, activeArtistData: null, artistShowAllTracks: false,
+      activeAlbumData: null, waveTracks: [], waveBasis: [],
+      stats: { total_liked: 0, total_subs: 0, total_plays: 0, top_tracks: [], recent_tracks: [], top_artists: [] },
+      lyrics: [], plainLyrics: "", activeLyricIdx: -1,
+      chordsData: { saved_text: "", tuning: "Standard (E A D G B E)", songsterr: [], links: [] },
+      chordTranspose: 0, chordAutoScroll: false, comments: [],
+      crossfadeSec: 4, eqGains: [0,0,0,0,0,0,0,0,0,0], eqPreset: "Flat",
+      playbackRate: 1.0, reverbMix: 0.0, spatialAudio: false, vocalReduce: 0, normalize: true,
+      sleepTimerEnd: null, sleepAfterTrack: false, isDraggingSeek: false,
+    };
+
+    function loadPrefs() {
+      try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        ["theme","newYear","customBgUrl","customBgKind","customAccent","glassBlur","panelAlpha","bgBrightness","explicitEnabled","crossfadeSec","eqPreset","volume"].forEach(k => { if (s[k] !== undefined) state[k] = s[k]; });
+        if (Array.isArray(s.eqGains) && s.eqGains.length === 10) state.eqGains = s.eqGains;
+      } catch {}
+    }
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          theme: state.theme, newYear: state.newYear, customBgUrl: state.customBgUrl, customBgKind: state.customBgKind,
+          customAccent: state.customAccent, glassBlur: state.glassBlur, panelAlpha: state.panelAlpha, bgBrightness: state.bgBrightness,
+          explicitEnabled: state.explicitEnabled, crossfadeSec: state.crossfadeSec, eqGains: state.eqGains, eqPreset: state.eqPreset, volume: state.volume,
+        }));
+      } catch {}
+    }
+
+    function getSafeDuration(el) {
+      const metaDur = state.currentTrack?.duration || 0;
+      const elDur = (el && isFinite(el.duration) && el.duration > 0) ? el.duration : 0;
+      if (metaDur > 20 && elDur > 0 && elDur < 15) return metaDur;
+      return elDur || metaDur || 0;
+    }
+
+    /* -------------------- FAST DUAL-DECK AUDIO ENGINE -------------------- */
+    class DualDeckAudioEngine {
+      constructor() {
+        this.ctx = null; this.decks = [new Audio(), new Audio()];
+        this.decks.forEach(a => { a.crossOrigin = "anonymous"; a.preload = "auto"; });
+        this.activeDeck = 0; this.playToken = 0; this.fadeTimeout = null;
+        this.deckGains = []; this.eqNodes = []; this.spatialPhase = 0;
+        this.bindEvents();
+      }
+      get currentAudio() { return this.decks[this.activeDeck]; }
+      stopDeck(idx) {
+        const el = this.decks[idx]; el.pause(); el.removeAttribute("src"); el.load();
+        if (this.ctx && this.deckGains[idx]) { this.deckGains[idx].gain.cancelScheduledValues(this.ctx.currentTime); this.deckGains[idx].gain.setValueAtTime(0, this.ctx.currentTime); }
+      }
+      pauseAll() { clearTimeout(this.fadeTimeout); this.decks.forEach(d => d.pause()); state.isPlaying = false; state.isLoading = false; state.isCrossfading = false; updatePlayButtons(); }
+      init() {
+        if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const bus = this.ctx.createGain();
+        this.deckGains = this.decks.map(el => { const g = this.ctx.createGain(); this.ctx.createMediaElementSource(el).connect(g); g.connect(bus); return g; });
+        this.deckGains[0].gain.value = 1; this.deckGains[1].gain.value = 0;
+        let node = bus;
+        this.eqNodes = EQ_FREQS.map((freq, idx) => { const f = this.ctx.createBiquadFilter(); f.type = idx === 0 ? "lowshelf" : idx === 9 ? "highshelf" : "peaking"; f.frequency.value = freq; f.Q.value = 1.4; f.gain.value = state.eqGains[idx] || 0; node.connect(f); node = f; return f; });
+        const singSum = this.ctx.createGain();
+        this.singDry = this.ctx.createGain(); this.singWet = this.ctx.createGain(); this.singDry.gain.value = 1; this.singWet.gain.value = 0;
+        this.vocalNotch = this.ctx.createBiquadFilter(); this.vocalNotch.type = "peaking"; this.vocalNotch.frequency.value = 1450; this.vocalNotch.Q.value = 0.85;
+        node.connect(this.vocalNotch); this.vocalNotch.connect(this.singDry); this.singDry.connect(singSum);
+        const sp = this.ctx.createChannelSplitter(2), invR = this.ctx.createGain(), diff = this.ctx.createGain(), bass = this.ctx.createBiquadFilter();
+        invR.gain.value = -1; bass.type = "lowpass"; bass.frequency.value = 160;
+        node.connect(sp); sp.connect(diff, 0); sp.connect(invR, 1); invR.connect(diff); node.connect(bass); bass.connect(diff); diff.connect(this.singWet); this.singWet.connect(singSum);
+        this.reverbNode = this.ctx.createConvolver(); this.reverbNode.buffer = this.createImpulse(2.4, 2.5);
+        this.reverbDry = this.ctx.createGain(); this.reverbWet = this.ctx.createGain(); this.reverbDry.gain.value = 1; this.reverbWet.gain.value = 0;
+        singSum.connect(this.reverbDry); singSum.connect(this.reverbNode); this.reverbNode.connect(this.reverbWet);
+        this.panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : this.ctx.createGain();
+        this.reverbDry.connect(this.panner); this.reverbWet.connect(this.panner);
+        this.compressor = this.ctx.createDynamicsCompressor(); this.compressor.threshold.value = -16; this.compressor.ratio.value = 4;
+        this.panner.connect(this.compressor);
+        this.masterGain = this.ctx.createGain(); this.masterGain.gain.value = state.muted ? 0 : state.volume;
+        this.compressor.connect(this.masterGain);
+        this.analyser = this.ctx.createAnalyser(); this.analyser.fftSize = 256; this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+        this.masterGain.connect(this.analyser); this.analyser.connect(this.ctx.destination);
+        this.applyAllFX();
+      }
+      createImpulse(dur, dec) {
+        const r = this.ctx.sampleRate, len = r * dur, b = this.ctx.createBuffer(2, len, r);
+        for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, dec); }
+        return b;
+      }
+      applyAllFX() {
+        this.decks.forEach(a => { a.preservesPitch = false; a.mozPreservesPitch = false; a.webkitPreservesPitch = false; a.playbackRate = state.playbackRate; });
+        const tags = [];
+        if (state.playbackRate < 0.95) tags.push("SLOWED");
+        if (state.playbackRate > 1.05) tags.push("NIGHTCORE");
+        if (state.reverbMix > 0.1) tags.push("REVERB");
+        if (state.vocalReduce > 10) tags.push("SING");
+        if (state.spatialAudio) tags.push("ATMOS");
+        const pill = document.getElementById("fx-active-pill"); if (pill) pill.textContent = tags.join(" · ");
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.eqNodes.forEach((n, i) => n.gain.setTargetAtTime(state.eqGains[i] || 0, now, 0.04));
+        const s = state.vocalReduce / 100;
+        this.vocalNotch.gain.setTargetAtTime(-s * 14, now, 0.05);
+        this.singDry.gain.setTargetAtTime(1 - s * 0.85, now, 0.05);
+        this.singWet.gain.setTargetAtTime(s * 0.95, now, 0.05);
+        const rev = Math.max(state.reverbMix, state.spatialAudio ? 0.18 : 0);
+        this.reverbWet.gain.setTargetAtTime(rev, now, 0.05);
+        this.reverbDry.gain.setTargetAtTime(1 - rev * 0.3, now, 0.05);
+        this.compressor.ratio.setTargetAtTime(state.normalize ? 4 : 1, now, 0.05);
+        this.masterGain.gain.setTargetAtTime(state.muted ? 0 : state.volume, now, 0.03);
+      }
+      updateSpatialPan() {
+        if (!this.ctx || !this.panner?.pan) return;
+        const now = this.ctx.currentTime;
+        if (state.spatialAudio && state.isPlaying) { this.spatialPhase += 0.015; this.panner.pan.setTargetAtTime(Math.sin(this.spatialPhase) * 0.45, now, 0.1); }
+        else this.panner.pan.setTargetAtTime(0, now, 0.1);
+      }
+      buildStreamUrl(track) {
+        return `${API}/api/stream?${new URLSearchParams({
+          url: track.source_url || "",
+          hint: track.stream_hint || "",
+          track_id: track.id || "",
+          local_path: track.local_path || "",
+          artist: track.artist || "",
+          title: track.title || "",
+          uncensored: state.explicitEnabled ? "true" : "false",
+        })}`;
+      }
+      async playTrack(track, useCrossfade = false) {
+        this.init(); clearTimeout(this.fadeTimeout);
+        const myToken = ++this.playToken, oldIdx = this.activeDeck;
+        const doFade = useCrossfade && state.crossfadeSec > 0 && !this.decks[oldIdx].paused;
+        const newIdx = doFade ? (1 - oldIdx) : oldIdx;
+        if (!doFade) { this.stopDeck(0); this.stopDeck(1); state.isCrossfading = false; } else this.stopDeck(newIdx);
+
+        state.isLoading = true; updatePlayButtons();
+        const newEl = this.decks[newIdx];
+        newEl.src = this.buildStreamUrl(track);
+        this.applyAllFX();
+        try { await newEl.play(); } catch {
+          if (myToken !== this.playToken) return false;
+          this.stopDeck(newIdx); state.isLoading = false;
+          if (!doFade) { state.isPlaying = false; updatePlayButtons(); }
+          showToast("Не удалось запустить трек — проверь VPN/сеть", "alert-triangle");
+          return false;
+        }
+        if (myToken !== this.playToken) { this.stopDeck(newIdx); return false; }
+        const now = this.ctx.currentTime;
+        if (doFade) {
+          const d = state.crossfadeSec;
+          this.deckGains[newIdx].gain.cancelScheduledValues(now); this.deckGains[oldIdx].gain.cancelScheduledValues(now);
+          this.deckGains[newIdx].gain.setValueAtTime(0.001, now); this.deckGains[newIdx].gain.linearRampToValueAtTime(1, now + d);
+          this.deckGains[oldIdx].gain.setValueAtTime(this.deckGains[oldIdx].gain.value, now); this.deckGains[oldIdx].gain.linearRampToValueAtTime(0.001, now + d);
+          this.fadeTimeout = setTimeout(() => { if (myToken === this.playToken) { this.stopDeck(oldIdx); state.isCrossfading = false; } }, d * 1000 + 120);
+        } else {
+          this.deckGains[newIdx].gain.cancelScheduledValues(now);
+          this.deckGains[newIdx].gain.setValueAtTime(1, now); this.deckGains[1 - newIdx].gain.setValueAtTime(0, now);
+        }
+        this.activeDeck = newIdx; state.isLoading = false; state.isPlaying = true; updatePlayButtons();
+        return true;
+      }
+      bindEvents() {
+        this.decks.forEach((el, dIdx) => {
+          el.addEventListener("loadedmetadata", () => {
+            if (dIdx === this.activeDeck) {
+              const realDur = getSafeDuration(el);
+              if (state.currentTrack && !state.currentTrack.duration && realDur) state.currentTrack.duration = Math.floor(realDur);
+              document.getElementById("player-time-total").textContent = formatTime(realDur);
+            }
+          });
+          el.addEventListener("timeupdate", () => {
+            if (dIdx !== this.activeDeck || el.paused) return;
+            const cur = el.currentTime || 0, dur = getSafeDuration(el);
+            if (state.repeat !== "one" && !state.sleepAfterTrack && state.crossfadeSec > 0 && dur > state.crossfadeSec + 6 && (dur - cur) <= state.crossfadeSec && !state.isCrossfading) {
+              const nxt = getNextQueueIndex(); if (nxt !== -1) { state.isCrossfading = true; playFromQueue(nxt, true); }
+            }
+          });
+          el.addEventListener("ended", () => {
+            if (dIdx !== this.activeDeck) { this.stopDeck(dIdx); return; }
+            if (state.isCrossfading) return;
+            if (state.sleepAfterTrack) { state.sleepAfterTrack = false; this.pauseAll(); document.getElementById("sleep-timer-label").textContent = "Сон"; showToast("Таймер сна остановил музыку", "moon"); return; }
+            if (state.repeat === "one") { el.currentTime = 0; el.play(); return; }
+            const nxt = getNextQueueIndex();
+            if (nxt !== -1) playFromQueue(nxt, false); else this.pauseAll();
+          });
+          el.addEventListener("play", () => { if (dIdx === this.activeDeck) { state.isLoading = false; state.isPlaying = true; updatePlayButtons(); } });
+          el.addEventListener("pause", () => { if (this.decks[0].paused && this.decks[1].paused) { state.isPlaying = false; updatePlayButtons(); } });
+        });
+      }
+      getEnergy() {
+        if (!this.analyser || !state.isPlaying) return { bass: 0, mid: 0 };
+        this.analyser.getByteFrequencyData(this.freqData);
+        let b = 0, m = 0; for (let i = 0; i < 12; i++) b += this.freqData[i]; for (let i = 12; i < 48; i++) m += this.freqData[i];
+        return { bass: b / (12 * 255), mid: m / (36 * 255) };
+      }
+    }
+    const engine = new DualDeckAudioEngine();
+
+    /* -------------------- HELPERS -------------------- */
+    function esc(s) { return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+    function escJs(s) { return esc(String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\r?\n/g, " ")); }
+    function formatTime(sec) { if (!sec || !isFinite(sec)) return "0:00"; const m = Math.floor(sec / 60), s = Math.floor(sec % 60); return `${m}:${s < 10 ? "0" : ""}${s}`; }
+    function proxyImg(url) { return url ? `${API}/api/img?url=${encodeURIComponent(url)}` : ""; }
+    function getPalette(seed) { let h = 0; for (let i = 0; i < (seed || "").length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0; return PALETTES[Math.abs(h) % PALETTES.length]; }
+    function pluralReleases(n) { const m10 = n % 10, m100 = n % 100; if (m10 === 1 && m100 !== 11) return `${n} трек`; if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return `${n} трека`; return `${n} треков`; }
+
+    function renderCoverBox(url, label = "♪", roundClass = "rounded-xl") {
+      const [c1, c2, c3] = getPalette(label + (url || ""));
+      const posClass = roundClass.includes("rounded-full") ? "object-[50%_18%]" : "object-center";
+      return `<div class="relative w-full h-full ${roundClass} overflow-hidden" style="background: linear-gradient(135deg, ${c1}, ${c2}, ${c3});">
+        <div class="absolute inset-0 flex items-center justify-center text-white/70 font-black text-lg select-none">${esc((label || "♪").slice(0, 2).toUpperCase())}</div>
+        ${url ? `<img src="${proxyImg(url)}" alt="" class="absolute inset-0 w-full h-full object-cover ${posClass}" loading="lazy" onerror="this.remove()" />` : ""}
+      </div>`;
+    }
+
+    function showToast(msg, icon = "check-circle") {
+      const c = document.getElementById("toast-container"), el = document.createElement("div");
+      el.className = "toast-enter glass-panel px-4 py-2.5 rounded-2xl text-xs font-semibold flex items-center gap-2 shadow-2xl border border-white/15 max-w-md";
+      el.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 accent-text shrink-0"></i><span>${esc(msg)}</span>`;
+      c.appendChild(el); lucide.createIcons({ nodes: [el] });
+      setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.25s"; setTimeout(() => el.remove(), 260); }, 3000);
+    }
+
+    const CHORD_SHAPES = { "C":[-1,3,2,0,1,0],"Cm":[-1,3,5,5,4,3],"C7":[-1,3,2,3,1,0],"C#m":[-1,4,6,6,5,4],"D":[-1,-1,0,2,3,2],"Dm":[-1,-1,0,2,3,1],"D7":[-1,-1,0,2,1,2],"E":[0,2,2,1,0,0],"Em":[0,2,2,0,0,0],"E7":[0,2,0,1,0,0],"F":[1,3,3,2,1,1],"Fm":[1,3,3,1,1,1],"F#m":[2,4,4,2,2,2],"F#":[2,4,4,3,2,2],"G":[3,2,0,0,0,3],"Gm":[3,5,5,3,3,3],"G7":[3,2,0,0,0,1],"G#m":[4,6,6,4,4,4],"A":[-1,0,2,2,2,0],"Am":[-1,0,2,2,1,0],"A7":[-1,0,2,0,2,0],"Am7":[-1,0,2,0,1,0],"B":[-1,2,4,4,4,2],"Bm":[-1,2,4,4,3,2],"Hm":[-1,2,4,4,3,2],"Bb":[-1,1,3,3,3,1],"B7":[-1,2,1,2,0,2] };
+    const NOTES_SCALE = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"], FLAT_TO_SHARP = { "Db":"C#","Eb":"D#","Gb":"F#","Ab":"G#","Bb":"A#","H":"B" };
+    function transposeChord(ch, st) { if (!st) return ch; const m = ch.match(/^([A-GH][#b]?)(.*)$/); if (!m) return ch; const i = NOTES_SCALE.indexOf(FLAT_TO_SHARP[m[1]] || m[1]); return i === -1 ? ch : NOTES_SCALE[(i + st + 120) % 12] + m[2]; }
+    function extractChords(t) { const re = /\b([A-GH][#b]?(?:m|maj7|m7|7|sus2|sus4|dim|5)?)\b/g, out = new Set(); let m; while ((m = re.exec(t || "")) !== null) if (CHORD_SHAPES[m[1]]) out.add(m[1]); return Array.from(out).slice(0, 12); }
+    function renderChordSVG(name) {
+      const frets = CHORD_SHAPES[name]; if (!frets) return "";
+      const pr = frets.filter(f => f > 0), base = pr.length && Math.min(...pr) > 3 ? Math.min(...pr) : 1;
+      let s = `<div class="bg-white/5 border border-white/10 rounded-xl p-2 flex flex-col items-center shrink-0"><div class="text-xs font-black accent-text mb-1">${esc(name)}</div><svg viewBox="0 0 74 78" class="w-16 h-16">`;
+      s += base === 1 ? `<rect x="10" y="14" width="54" height="3" fill="#fff"/>` : `<text x="2" y="25" fill="#aaa" font-size="8">${base}fr</text>`;
+      for (let i = 0; i < 6; i++) s += `<line x1="${12+i*10}" y1="15" x2="${12+i*10}" y2="70" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>`;
+      for (let f = 0; f <= 4; f++) s += `<line x1="12" y1="${15+f*13.5}" x2="62" y2="${15+f*13.5}" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>`;
+      frets.forEach((fr, i) => { const x = 12 + i * 10; if (fr === -1) s += `<text x="${x-2.5}" y="11" fill="#f87171" font-size="9" font-weight="bold">×</text>`; else if (fr === 0) s += `<circle cx="${x}" cy="8" r="2.6" fill="none" stroke="#4ade80" stroke-width="1.2"/>`; else { const rel = fr - base + 1; if (rel >= 1 && rel <= 4) s += `<circle cx="${x}" cy="${15+(rel-0.5)*13.5}" r="3.8" fill="var(--accent)"/>`; } });
+      return s + `</svg></div>`;
+    }
+    function formatChordsBlock(raw, tr) { return esc(raw || "").replace(/\b([A-GH][#b]?(?:m|maj7|m7|7|sus2|sus4|dim|5)?)\b/g, f => CHORD_SHAPES[f] ? `<span class="chord-pill">${transposeChord(f, tr)}</span>` : f); }
+
+    /* -------------------- SEEK BAR, CUSTOMIZATION & SNOW -------------------- */
+    function setupSeekBar() {
+      const track = document.getElementById("seek-track");
+      const update = (cx) => {
+        const rect = track.getBoundingClientRect(), ratio = Math.max(0, Math.min(1, (cx - rect.left) / rect.width));
+        document.getElementById("seek-fill").style.width = `${ratio * 100}%`;
+        const dur = getSafeDuration(engine.currentAudio);
+        if (dur) document.getElementById("player-time-current").textContent = formatTime(ratio * dur);
+        return ratio;
+      };
+      track.addEventListener("mousedown", (e) => {
+        state.isDraggingSeek = true; track.classList.add("dragging"); update(e.clientX);
+        const onMove = (ev) => update(ev.clientX);
+        const onUp = (ev) => {
+          const r = update(ev.clientX), el = engine.currentAudio, dur = getSafeDuration(el);
+          if (el && dur > 0) el.currentTime = Math.min(dur, r * dur);
+          state.isDraggingSeek = false; track.classList.remove("dragging");
+          window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp);
+        };
+        window.addEventListener("mousemove", onMove); window.addEventListener("mouseup", onUp);
+      });
+    }
+
+    function applyCustomization() {
+      const r = document.documentElement.style;
+      r.setProperty("--glass-blur", `${state.glassBlur}px`); r.setProperty("--panel-alpha", String(state.panelAlpha)); r.setProperty("--bg-bright", String(state.bgBrightness));
+      if (state.customAccent) { r.setProperty("--accent", state.customAccent); r.setProperty("--accent-glow", state.customAccent + "66"); } else { r.removeProperty("--accent"); r.removeProperty("--accent-glow"); }
+      const layer = document.getElementById("custom-bg-layer"), vid = document.getElementById("custom-bg-video"), img = document.getElementById("custom-bg-img");
+      if (state.customBgUrl) {
+        layer.style.display = "block";
+        if (state.customBgKind === "video") { img.classList.add("hidden"); vid.classList.remove("hidden"); if (vid.src !== location.origin + state.customBgUrl) vid.src = state.customBgUrl; vid.play().catch(() => {}); }
+        else { vid.pause(); vid.classList.add("hidden"); img.classList.remove("hidden"); img.src = state.customBgUrl; }
+      } else { layer.style.display = "none"; vid.pause(); }
+      document.documentElement.classList.toggle("newyear", state.newYear);
+      document.getElementById("brand-sub").textContent = state.newYear ? "New Year Edition ❄️" : "SoundCloud Direct Engine";
+      document.getElementById("btn-newyear")?.classList.toggle("accent-border", state.newYear);
+    }
+    function setTheme(theme, silent = false) {
+      state.theme = theme; document.documentElement.setAttribute("data-theme", theme);
+      document.querySelectorAll(".theme-btn").forEach(b => { const a = b.dataset.themeBtn === theme; b.classList.toggle("accent-border", a); b.classList.toggle("bg-white/15", a); });
+      applyCustomization(); savePrefs(); if (!silent) showToast(`Тема: ${theme.toUpperCase()}`, "palette");
+    }
+    function toggleNewYearMode() { state.newYear = !state.newYear; applyCustomization(); savePrefs(); if (state.activeTab === "customize") renderCurrentView(); }
+
+    const flakes = Array.from({ length: 60 }, () => ({ x: Math.random() * 1920, y: Math.random() * 1080, r: 1.2 + Math.random() * 2.4, vy: 0.4 + Math.random() * 1.0, vx: (Math.random() - 0.5) * 0.5 }));
+    function initGarland() { document.getElementById("garland").innerHTML = Array.from({ length: 34 }, () => `<span class="bulb"></span>`).join(""); }
+    function drawSnow() {
+      if (!state.newYear) return;
+      const c = document.getElementById("snow-canvas");
+      if (c.width !== window.innerWidth || c.height !== window.innerHeight) { c.width = window.innerWidth; c.height = window.innerHeight; }
+      const ctx = c.getContext("2d"); ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.beginPath();
+      for (const f of flakes) { f.y += f.vy; f.x += f.vx + Math.sin(f.y * 0.015) * 0.3; if (f.y > c.height) { f.y = -5; f.x = Math.random() * c.width; } if (f.x > c.width) f.x = 0; if (f.x < 0) f.x = c.width; ctx.moveTo(f.x, f.y); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); }
+      ctx.fill();
+    }
+
+    /* -------------------- PLAYBACK + BACKGROUND PREFETCH -------------------- */
+    function getNextQueueIndex() {
+      if (!state.queue.length) return -1;
+      if (state.shuffle && state.queue.length > 1) { let r; do { r = Math.floor(Math.random() * state.queue.length); } while (r === state.queueIndex); return r; }
+      if (state.queueIndex + 1 < state.queue.length) return state.queueIndex + 1;
+      return state.repeat === "all" ? 0 : -1;
+    }
+
+    function prefetchTrack(t) {
+      if (!t || t.local_path) return;
+      const p = new URLSearchParams({
+        url: t.source_url || "",
+        hint: t.stream_hint || "",
+        track_id: t.id || "",
+        artist: t.artist || "",
+        title: t.title || "",
+        uncensored: state.explicitEnabled ? "true" : "false",
+      });
+      fetch(`${API}/api/prefetch?${p.toString()}`).catch(() => {});
+    }
+
+    function playFromList(listKey, idx, shuffleStart = false) {
+      const list = listCache[listKey] || []; if (!list.length) return;
+      state.queue = shuffleStart ? [...list].sort(() => Math.random() - 0.5) : [...list];
+      playFromQueue(shuffleStart ? 0 : idx, false);
+    }
+
+    async function playFromQueue(idx, useCrossfade = false) {
+      if (idx < 0 || idx >= state.queue.length) return;
+      const track = state.queue[idx]; state.queueIndex = idx; state.currentTrack = track; trackRegistry.set(track.id, track);
+      const [c1, c2, c3] = getPalette(track.title + track.artist);
+      document.documentElement.style.setProperty("--mesh-c1", c1); document.documentElement.style.setProperty("--mesh-c2", c3); document.documentElement.style.setProperty("--mesh-c3", c2);
+      const amb = document.getElementById("cover-ambient-bg");
+      if (track.cover) { amb.style.backgroundImage = `url('${proxyImg(track.cover)}')`; amb.classList.add("has-cover"); } else amb.classList.remove("has-cover");
+      updatePlayerUI(); renderRightPanel();
+
+      const ok = await engine.playTrack(track, useCrossfade); if (!ok) return;
+
+      const nxt = getNextQueueIndex();
+      if (nxt !== -1 && state.queue[nxt]) prefetchTrack(state.queue[nxt]);
+
+      fetch(`${API}/api/play_count`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(track) }).catch(() => {});
+      loadLyrics(track); loadChords(track); loadComments(track.id);
+    }
+
+    function togglePlay() {
+      if (!state.currentTrack) return showToast("Выбери трек в поиске или запусти волну", "music");
+      engine.init();
+      if (!engine.decks[0].paused || !engine.decks[1].paused) { engine.pauseAll(); return; }
+      const el = engine.currentAudio;
+      if (!el.src || el.ended) playFromQueue(Math.max(0, state.queueIndex), false); else el.play();
+    }
+    function nextTrack() { const n = getNextQueueIndex(); if (n !== -1) playFromQueue(n, false); else engine.pauseAll(); }
+    function prevTrack() { const el = engine.currentAudio; if (el.currentTime > 3) { el.currentTime = 0; return; } if (state.queue.length) playFromQueue((state.queueIndex - 1 + state.queue.length) % state.queue.length, false); }
+    function toggleShuffle() { state.shuffle = !state.shuffle; document.getElementById("btn-shuffle").classList.toggle("accent-text", state.shuffle); showToast(state.shuffle ? "Перемешивание ВКЛ" : "Перемешивание ВЫКЛ", "shuffle"); }
+    function cycleRepeat() { const m = ["off","all","one"]; state.repeat = m[(m.indexOf(state.repeat) + 1) % 3]; document.getElementById("btn-repeat").classList.toggle("accent-text", state.repeat !== "off"); document.getElementById("repeat-one-badge").classList.toggle("hidden", state.repeat !== "one"); }
+    function setVolume(v) { state.volume = parseFloat(v); state.muted = state.volume === 0; engine.applyAllFX(); savePrefs(); }
+    function toggleMute() { state.muted = !state.muted; engine.applyAllFX(); document.getElementById("volume-slider").value = state.muted ? 0 : state.volume; }
+    function seekTo(sec) { const el = engine.currentAudio, dur = getSafeDuration(el); if (el && dur > 0) el.currentTime = Math.max(0, Math.min(dur, sec)); }
+
+    function updatePlayButtons() {
+      const b1 = document.getElementById("btn-play-main"), b2 = document.getElementById("fs-play-btn");
+      if (state.isLoading) {
+        const spin = `<div class="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin"></div>`;
+        b1.innerHTML = spin; b2.innerHTML = spin;
+      } else {
+        const icon = state.isPlaying ? "pause" : "play";
+        b1.innerHTML = `<i data-lucide="${icon}" class="w-4 h-4 fill-current ${state.isPlaying ? '' : 'ml-0.5'}"></i>`;
+        b2.innerHTML = `<i data-lucide="${icon}" class="w-7 h-7 fill-current ${state.isPlaying ? '' : 'ml-0.5'}"></i>`;
+        lucide.createIcons({ nodes: [b1, b2] });
+      }
+      highlightPlayingRows();
+    }
+    function updatePlayerUI() {
+      const t = state.currentTrack; if (!t) return;
+      document.getElementById("player-cover").innerHTML = renderCoverBox(t.cover, t.title);
+      document.getElementById("player-title").textContent = t.title; document.getElementById("player-artist").textContent = t.artist;
+      document.getElementById("player-explicit").classList.toggle("hidden", !t.explicit);
+      document.getElementById("player-time-total").textContent = formatTime(t.duration);
+      document.getElementById("fs-cover").innerHTML = renderCoverBox(t.cover, t.title, "rounded-3xl");
+      document.getElementById("fs-title").textContent = t.title; document.getElementById("fs-artist").textContent = t.artist;
+      document.getElementById("fs-cover-bg").style.backgroundImage = t.cover ? `url('${proxyImg(t.cover)}')` : "none";
+      syncHeartUI(); updatePlayButtons();
+    }
+    function highlightPlayingRows() {
+      const cid = state.currentTrack?.id;
+      document.querySelectorAll("[data-track-row]").forEach(r => {
+        const cur = cid && r.dataset.trackRow === cid;
+        r.classList.toggle("bg-white/12", !!cur); r.classList.toggle("border", !!cur); r.classList.toggle("border-white/15", !!cur);
+        r.querySelector("[data-row-title]")?.classList.toggle("accent-text", !!cur);
+      });
+    }
+
+    /* -------------------- SEARCH, ARTIST, ALBUM -------------------- */
+    function quickSearch(q) { document.getElementById("global-search-input").value = q; runSearch(); }
+
+    async function runSearch(cat = null) {
+      const q = document.getElementById("global-search-input").value.trim(); if (!q) return;
+      if (cat) state.searchCategory = cat;
+      state.searchQuery = q; state.activeTab = "search"; updateNavActive("search");
+      document.getElementById("view-container").innerHTML = `<div class="glass-panel rounded-3xl p-10 text-center"><div class="w-9 h-9 rounded-full border-2 border-white/20 border-t-white animate-spin mx-auto mb-3"></div><div class="font-bold text-sm">Ищем «${esc(q)}»...</div></div>`;
+      try {
+        const d = await (await fetch(`${API}/api/search?q=${encodeURIComponent(q)}&category=${state.searchCategory}&uncensored=${state.explicitEnabled}`)).json();
+        state.searchData = d; registerTracks("search", d.tracks || []);
+        (d.artists || []).forEach(a => artistRegistry.set(a.id, a));
+        (d.albums || []).forEach(al => albumRegistry.set(al.id, al));
+        (d.playlists || []).forEach(p => albumRegistry.set(p.id, p));
+      } catch { showToast("Ошибка поиска — проверь сеть/VPN", "alert-triangle"); }
+      renderCurrentView();
+    }
+
+    async function openArtistPage(artistId, fallbackName = "") {
+      const a = artistRegistry.get(artistId) || { id: artistId, name: fallbackName };
+      state.activeTab = "artist"; state.artistShowAllTracks = false; updateNavActive("");
+      document.getElementById("view-container").innerHTML = `<div class="glass-panel rounded-3xl p-10 text-center text-sm">Загружаем карточку ${esc(a.name)}...</div>`;
+      try {
+        const d = await (await fetch(`${API}/api/artist/${encodeURIComponent(a.id)}?name=${encodeURIComponent(a.name || "")}&uncensored=${state.explicitEnabled}`)).json();
+        state.activeArtistData = d; artistRegistry.set(d.id, d);
+        registerTracks("artist", d.tracks || []); registerTracks("artist_liked", d.liked_tracks || []);
+        (d.albums || []).forEach(al => albumRegistry.set(al.id, al)); (d.singles || []).forEach(al => albumRegistry.set(al.id, al)); (d.related || []).forEach(rel => artistRegistry.set(rel.id, rel));
+      } catch { showToast("Не удалось открыть артиста", "alert-triangle"); }
+      renderCurrentView();
+    }
+
+    async function openAlbumPage(albumId) {
+      state.activeTab = "album"; updateNavActive("");
+      document.getElementById("view-container").innerHTML = `<div class="glass-panel rounded-3xl p-10 text-center text-sm">Открываем релиз...</div>`;
+      try {
+        const r = await fetch(`${API}/api/album/${encodeURIComponent(albumId)}?uncensored=${state.explicitEnabled}`); if (!r.ok) throw new Error();
+        state.activeAlbumData = await r.json(); registerTracks("album", state.activeAlbumData.tracks || []);
+      } catch { showToast("Не удалось загрузить альбом", "alert-triangle"); }
+      renderCurrentView();
+    }
+
+    async function toggleLikeById(id) {
+      const track = trackRegistry.get(id) || state.currentTrack; if (!track) return;
+      const d = await (await fetch(`${API}/api/like`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(track) })).json();
+      if (d.is_liked) { state.likedIds.add(track.id); showToast(`В Любимых: ${track.title}`, "heart"); } else { state.likedIds.delete(track.id); showToast("Убрано из Любимых", "heart-off"); }
+      syncHeartUI(); if (state.activeTab === "library") loadLiked(true);
+    }
+    function toggleLikeCurrent() { if (state.currentTrack) toggleLikeById(state.currentTrack.id); }
+    function syncHeartUI() {
+      document.getElementById("sidebar-liked-count").textContent = state.likedIds.size;
+      document.querySelectorAll("[data-like-id]").forEach(b => { const l = state.likedIds.has(b.dataset.likeId); b.classList.toggle("accent-text", l); b.classList.toggle("text-zinc-400", !l); b.querySelector("svg")?.classList.toggle("fill-current", l); });
+      const cb = document.getElementById("player-like-btn"), cl = state.currentTrack && state.likedIds.has(state.currentTrack.id);
+      cb.classList.toggle("accent-text", !!cl); cb.innerHTML = `<i data-lucide="heart" class="w-4 h-4 ${cl ? 'fill-current' : ''}"></i>`; lucide.createIcons({ nodes: [cb] });
+    }
+    async function toggleSubscribe(a) {
+      if (!a) return;
+      const d = await (await fetch(`${API}/api/subscriptions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: a.id, name: a.name, avatar: a.avatar || "", source: "soundcloud" }) })).json();
+      if (d.subscribed) { state.subIds.add(a.id); showToast(`Подписка: ${a.name}`, "user-check"); } else { state.subIds.delete(a.id); showToast(`Отписка: ${a.name}`, "user-minus"); }
+      await loadSubscriptions(); renderCurrentView();
+    }
+    async function loadSubscriptions() { const d = await (await fetch(`${API}/api/subscriptions`)).json(); state.subscriptions = d.subscriptions || []; state.subIds = new Set(state.subscriptions.map(s => s.id)); state.subscriptions.forEach(a => artistRegistry.set(a.id, a)); document.getElementById("sidebar-subs-count").textContent = state.subscriptions.length; }
+    async function loadLiked(rr = false) { const d = await (await fetch(`${API}/api/liked`)).json(); state.likedTracks = d.tracks || []; state.likedIds = new Set(state.likedTracks.map(t => t.id)); registerTracks("liked", state.likedTracks); document.getElementById("sidebar-liked-count").textContent = state.likedIds.size; if (rr && state.activeTab === "library") renderCurrentView(); }
+    async function loadHistory() { const d = await (await fetch(`${API}/api/history`)).json(); state.historyTracks = d.tracks || []; registerTracks("history", state.historyTracks); }
+    async function loadPlaylists() { const d = await (await fetch(`${API}/api/playlists`)).json(); state.playlists = d.playlists || []; renderSidebarPlaylists(); }
+    async function loadStats() { try { state.stats = await (await fetch(`${API}/api/stats`)).json(); registerTracks("recent", state.stats.recent_tracks || []); registerTracks("top", state.stats.top_tracks || []); } catch {} }
+    async function loadLyrics(track) {
+      state.lyrics = []; state.plainLyrics = ""; state.activeLyricIdx = -1;
+      try { const d = await (await fetch(`${API}/api/lyrics?artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}`)).json(); if (d.synced) state.lyrics = d.synced.split("\n").map(l => { const m = l.match(/\[(\d+):(\d+(?:\.\d+)?)\](.*)/); return m ? { time: parseInt(m[1])*60 + parseFloat(m[2]), text: m[3].trim() } : null; }).filter(x => x && x.text); else if (d.plain) state.plainLyrics = d.plain; } catch {}
+      if (state.activeTab === "lyrics") renderCurrentView(); if (state.rightPanelTab === "lyrics") renderRightPanel();
+    }
+    async function loadChords(track) {
+      state.chordTranspose = 0; state.chordsData = { saved_text: "", tuning: "Standard (E A D G B E)", songsterr: [], links: [] };
+      try { state.chordsData = await (await fetch(`${API}/api/chords?track_id=${encodeURIComponent(track.id)}&artist=${encodeURIComponent(track.artist)}&title=${encodeURIComponent(track.title)}`)).json(); } catch {}
+      if (state.activeTab === "lyrics") renderCurrentView(); if (state.rightPanelTab === "chords") renderRightPanel();
+    }
+    async function saveTrackChords() {
+      if (!state.currentTrack) return;
+      const text = document.getElementById("chords-editor-text")?.value || "", tuning = document.getElementById("chords-tuning-input")?.value || "Standard (E A D G B E)";
+      await fetch(`${API}/api/chords`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ track_id: state.currentTrack.id, chords_text: text, tuning }) });
+      state.chordsData.saved_text = text; state.chordsData.tuning = tuning; showToast("Аккорды сохранены!", "guitar"); renderCurrentView();
+    }
+    async function loadComments(id) {
+      state.comments = []; try { state.comments = (await (await fetch(`${API}/api/comments/${encodeURIComponent(id)}`)).json()).comments || []; } catch {}
+      const pins = document.getElementById("player-comment-pins"), dur = getSafeDuration(engine.currentAudio) || 180;
+      pins.innerHTML = state.comments.map(c => `<div style="left:${Math.min(98,Math.max(2,(c.timestamp_sec/dur)*100))}%" class="absolute top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-orange-400" title="${esc(c.text)}"></div>`).join("");
+    }
+
+    /* -------------------- VIEWS -------------------- */
+    function updateNavActive(tab) { document.querySelectorAll(".nav-btn").forEach(b => { const a = b.dataset.tab === tab; b.classList.toggle("bg-white/12", a); b.classList.toggle("accent-text", a); b.classList.toggle("font-bold", a); }); renderSidebarPlaylists(); }
+    async function switchTab(tab) {
+      state.activeTab = tab; updateNavActive(tab); toggleMobileSidebar(false);
+      if (tab === "home" || tab === "wrapped") await loadStats();
+      if (tab === "library") await loadLiked();
+      if (tab === "subs") await loadSubscriptions();
+      if (tab === "history") await loadHistory();
+      renderCurrentView();
+    }
+    function renderCurrentView() {
+      const el = document.getElementById("view-container");
+      const map = { home: renderHomeView, wave: renderWaveView, search: renderSearchView, artist: renderArtistView, album: renderAlbumView, library: renderLibraryView, subs: renderSubsView, history: renderHistoryView, playlist: renderPlaylistDetailView, lyrics: renderLyricsAndChordsView, eq: renderEQView, customize: renderCustomizeView, wrapped: renderWrappedView };
+      (map[state.activeTab] || renderHomeView)(el); lucide.createIcons();
+    }
+
+    function renderTrackRow(track, idx, listKey, playlistId = null) {
+      const isCur = state.currentTrack?.id === track.id, liked = state.likedIds.has(track.id), sid = escJs(track.id), sidAttr = esc(track.id);
+      return `<div data-track-row="${sidAttr}" onclick="playFromList('${escJs(listKey)}', ${idx})" class="group flex items-center gap-3 px-3 py-2 rounded-xl cursor-pointer transition ${isCur ? 'bg-white/12 border border-white/15' : 'hover:bg-white/8'}">
+        <div class="w-6 text-center text-xs font-mono text-zinc-400 shrink-0">${isCur && state.isPlaying ? `<div class="flex items-end justify-center gap-0.5 h-3.5"><div class="eq-bar"></div><div class="eq-bar"></div><div class="eq-bar"></div></div>` : idx + 1}</div>
+        <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 shadow">${renderCoverBox(track.cover, track.title, "rounded-lg")}</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5"><span data-row-title class="font-semibold text-sm truncate ${isCur ? 'accent-text' : 'text-white'}">${esc(track.title)}</span>${track.explicit ? '<span class="px-1 rounded bg-white/15 text-zinc-300 text-[9px] font-black shrink-0">E</span>' : ''}</div>
+          <div class="text-xs text-zinc-400 truncate">${esc(track.artist)}</div>
+        </div>
+        <button data-like-id="${sidAttr}" onclick="event.stopPropagation(); toggleLikeById('${sid}')" class="p-1.5 rounded-lg hover:bg-white/10 ${liked ? 'accent-text' : 'text-zinc-400 opacity-70 group-hover:opacity-100'}"><i data-lucide="heart" class="w-4 h-4 ${liked ? 'fill-current' : ''}"></i></button>
+        <button onclick="event.stopPropagation(); openAddToPlaylistModal(trackRegistry.get('${sid}'))" class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white opacity-70 group-hover:opacity-100"><i data-lucide="list-plus" class="w-4 h-4"></i></button>
+        ${playlistId ? `<button onclick="event.stopPropagation(); removeTrackFromPlaylist('${escJs(playlistId)}','${sid}')" class="p-1.5 rounded-lg hover:bg-red-500/20 text-zinc-400 hover:text-red-400"><i data-lucide="x" class="w-4 h-4"></i></button>` : ""}
+        <span class="text-xs font-mono tabular-nums text-zinc-400 w-10 text-right">${formatTime(track.duration)}</span>
+      </div>`;
+    }
+
+    function renderAlbumCard(al) {
+      return `<div onclick="openAlbumPage('${escJs(al.id)}')" class="surface-card rounded-2xl p-3 cursor-pointer group">
+        <div class="relative aspect-square rounded-xl overflow-hidden mb-2.5 shadow-lg">
+          ${renderCoverBox(al.cover, al.title)}
+          <div class="absolute right-2 bottom-2 w-10 h-10 rounded-full accent-bg flex items-center justify-center shadow-xl opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition"><i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i></div>
+        </div>
+        <div class="font-bold text-sm truncate">${esc(al.title)}</div>
+        <div class="text-xs text-zinc-400 truncate mt-0.5">${[al.year, al.type].filter(Boolean).map(esc).join(" · ") || esc(al.artist || al.author || "")}</div>
+      </div>`;
+    }
+
+    function renderArtistView(el) {
+      const a = state.activeArtistData; if (!a) return;
+      const isSub = state.subIds.has(a.id);
+      const allTracks = a.tracks || [], shownTracks = state.artistShowAllTracks ? allTracks : allTracks.slice(0, 5);
+      const albums = a.albums || [], singles = a.singles || [], related = a.related || [], liked = a.liked_tracks || [];
+      const [c1, c2] = getPalette(a.name);
+
+      el.innerHTML = `
+        <div class="rounded-3xl p-6 sm:p-8 mb-6 border border-white/10" style="background: linear-gradient(135deg, ${c1}55, ${c2}aa 60%, rgba(12,12,16,0.92));">
+          <div class="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6">
+            <div class="flex flex-col sm:flex-row items-center gap-6 text-center sm:text-left">
+              <div class="w-32 h-32 sm:w-36 sm:h-36 shrink-0 shadow-2xl ring-2 ring-white/15 rounded-full">${renderCoverBox(a.avatar, a.name, "rounded-full")}</div>
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest text-zinc-200 mb-1">Исполнитель</div>
+                <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">${esc(a.name)}</h1>
+                ${a.subscribers ? `<div class="text-sm text-zinc-300 mt-1.5">${esc(a.subscribers)}</div>` : ""}
+              </div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              ${allTracks.length ? `
+                <button onclick="playFromList('artist', 0)" class="px-6 py-3 rounded-full accent-bg font-bold text-sm flex items-center gap-2 hover:scale-105 transition accent-shadow"><i data-lucide="play" class="w-5 h-5 fill-current"></i> Слушать</button>
+                <button onclick="playFromList('artist', 0, true)" class="p-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition" title="Перемешать"><i data-lucide="shuffle" class="w-5 h-5"></i></button>
+              ` : ""}
+              <button onclick="toggleSubscribe(artistRegistry.get('${escJs(a.id)}'))" class="px-5 py-2.5 rounded-full text-xs font-bold border transition ${isSub ? 'bg-white/15 border-white/30' : 'bg-transparent border-white/40 hover:border-white'}">${isSub ? "Уже подписаны" : "Подписаться"}</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+          <div class="lg:col-span-2">
+            <h2 class="text-xl font-extrabold mb-3">Популярные треки</h2>
+            <div class="space-y-1">${shownTracks.length ? shownTracks.map((t, i) => renderTrackRow(t, i, "artist")).join("") : '<div class="text-sm text-zinc-400">Треки не найдены</div>'}</div>
+            ${allTracks.length > 5 ? `<button onclick="state.artistShowAllTracks=!state.artistShowAllTracks; renderCurrentView();" class="mt-3 px-3 py-1.5 text-xs font-bold text-zinc-400 hover:text-white transition">${state.artistShowAllTracks ? "Свернуть" : `Ещё (${allTracks.length - 5})`}</button>` : ""}
+          </div>
+
+          <div>
+            <h2 class="text-xl font-extrabold mb-3">Тебе понравилось</h2>
+            <div onclick="${liked.length ? "playFromList('artist_liked', 0)" : ""}" class="glass-panel rounded-2xl p-4 flex items-center gap-4 ${liked.length ? 'cursor-pointer hover:bg-white/10 transition' : ''}">
+              <div class="relative w-16 h-16 shrink-0">
+                ${renderCoverBox(a.avatar, a.name, "rounded-full")}
+                <div class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full accent-bg flex items-center justify-center ring-2 ring-black"><i data-lucide="heart" class="w-3.5 h-3.5 fill-current"></i></div>
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm">${liked.length ? pluralReleases(liked.length) : "Пока нет лайков"}</div>
+                <div class="text-xs text-zinc-400 truncate mt-0.5">Автор: ${esc(a.name)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        ${albums.length ? `<div class="mb-8"><h2 class="text-xl font-extrabold mb-3">Альбомы</h2><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">${albums.map(renderAlbumCard).join("")}</div></div>` : ""}
+        ${singles.length ? `<div class="mb-8"><h2 class="text-xl font-extrabold mb-3">EP и синглы</h2><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">${singles.map(renderAlbumCard).join("")}</div></div>` : ""}
+        ${related.length ? `<div class="mb-6"><h2 class="text-xl font-extrabold mb-3">Похожие артисты</h2><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-4">${related.slice(0, 6).map(r => `<div onclick="openArtistPage('${escJs(r.id)}')" class="surface-card rounded-2xl p-3.5 text-center cursor-pointer"><div class="w-24 h-24 mx-auto mb-2.5 shadow-lg rounded-full">${renderCoverBox(r.avatar, r.name, "rounded-full")}</div><div class="font-bold text-sm truncate">${esc(r.name)}</div><div class="text-xs text-zinc-400 truncate mt-0.5">Исполнитель</div></div>`).join("")}</div></div>` : ""}
+      `;
+    }
+
+    function renderAlbumView(el) {
+      const al = state.activeAlbumData; if (!al) return;
+      const [c1, c2] = getPalette(al.title + al.artist);
+      el.innerHTML = `
+        <div class="rounded-3xl p-6 sm:p-8 mb-6 border border-white/10" style="background: linear-gradient(135deg, ${c1}55, ${c2}aa 65%, rgba(12,12,16,0.92));">
+          <div class="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-6">
+            <div class="flex flex-col sm:flex-row items-center sm:items-end gap-6 text-center sm:text-left">
+              <div class="w-40 h-40 sm:w-44 sm:h-44 shrink-0 shadow-2xl rounded-2xl overflow-hidden">${renderCoverBox(al.cover, al.title, "rounded-2xl")}</div>
+              <div>
+                <div class="text-xs font-bold uppercase tracking-widest text-zinc-200">${esc(al.type || "Альбом")} ${al.year ? `• ${esc(al.year)}` : ""}</div>
+                <h1 class="text-3xl sm:text-5xl font-black tracking-tight my-1.5">${esc(al.title)}</h1>
+                <div class="text-sm text-zinc-200">
+                  <span class="font-bold hover:underline cursor-pointer" onclick="${al.artist_id ? `openArtistPage('${escJs(al.artist_id)}','${escJs(al.artist)}')` : `quickSearch('${escJs(al.artist)}')`}">${esc(al.artist)}</span>
+                  <span class="text-zinc-400"> · ${(al.tracks || []).length} треков</span>
+                </div>
+              </div>
+            </div>
+            ${(al.tracks || []).length ? `<div class="flex items-center gap-3 shrink-0"><button onclick="playFromList('album', 0)" class="px-6 py-3 rounded-full accent-bg font-bold text-sm flex items-center gap-2 hover:scale-105 transition accent-shadow"><i data-lucide="play" class="w-5 h-5 fill-current"></i> Слушать</button><button onclick="playFromList('album', 0, true)" class="p-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 transition"><i data-lucide="shuffle" class="w-5 h-5"></i></button></div>` : ""}
+          </div>
+        </div>
+        <div class="space-y-1">${(al.tracks || []).map((t, i) => renderTrackRow(t, i, "album")).join("")}</div>
+      `;
+    }
+
+    function renderHomeView(el) {
+      const h = new Date().getHours(), greet = h < 6 ? "Доброй ночи" : h < 12 ? "Доброе утро" : h < 18 ? "Добрый день" : "Добрый вечер";
+      const recent = state.stats.recent_tracks || [];
+      el.innerHTML = `
+        <div class="glass-panel rounded-3xl p-6 mb-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-xs font-bold mb-2">${state.newYear ? "🎄 С наступающим Новым годом!" : "⚡ OmniSound Ultra v1.0"} · Мгновенный запуск</div>
+            <h1 class="text-2xl sm:text-4xl font-black tracking-tight mb-1">${greet}!</h1>
+            <p class="text-sm text-zinc-300">Прямой движок SoundCloud v2 без цензуры и задержек, карточки артистов с альбомами, умная волна и аккорды.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="switchTab('wave'); launchSmartWave();" class="px-5 py-3 rounded-2xl accent-bg font-bold text-sm flex items-center gap-2 hover:scale-105 transition accent-shadow"><i data-lucide="sparkles" class="w-4 h-4"></i> Моя волна</button>
+            <button onclick="switchTab('customize')" class="px-4 py-3 rounded-2xl bg-white/10 hover:bg-white/15 font-bold text-sm flex items-center gap-2 border border-white/15"><i data-lucide="paintbrush" class="w-4 h-4"></i> Кастомизация</button>
+          </div>
+        </div>
+        <div class="mb-7">
+          <div class="flex items-center justify-between mb-3"><h2 class="text-lg font-extrabold">Недавно слушали</h2><button onclick="switchTab('history')" class="text-xs font-bold accent-text hover:underline">История</button></div>
+          ${recent.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">${recent.slice(0, 6).map((t, i) => `
+            <div onclick="playFromList('recent', ${i})" class="surface-card rounded-2xl p-3 cursor-pointer group">
+              <div class="relative aspect-square rounded-xl overflow-hidden mb-2 shadow-lg">${renderCoverBox(t.cover, t.title)}<div class="absolute right-2 bottom-2 w-10 h-10 rounded-full accent-bg flex items-center justify-center opacity-0 translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition"><i data-lucide="play" class="w-4 h-4 fill-current ml-0.5"></i></div></div>
+              <div class="font-bold text-sm truncate">${esc(t.title)}</div><div class="text-xs text-zinc-400 truncate">${esc(t.artist)}</div>
+            </div>`).join("")}</div>` : `<div class="glass-panel rounded-2xl p-6 text-center text-sm text-zinc-400">Вбей любимого артиста в поиск сверху!</div>`}
+        </div>
+        ${state.subscriptions.length ? `<div><h2 class="text-lg font-extrabold mb-3">Твои подписки</h2><div class="flex gap-3.5 overflow-x-auto pb-2">${state.subscriptions.map(a => `<div onclick="openArtistPage('${escJs(a.id)}')" class="surface-card rounded-2xl p-3 w-36 shrink-0 text-center cursor-pointer"><div class="w-24 h-24 mx-auto mb-2 rounded-full">${renderCoverBox(a.avatar, a.name, "rounded-full")}</div><div class="font-bold text-xs truncate">${esc(a.name)}</div></div>`).join("")}</div></div>` : ""}
+      `;
+    }
+
+    function renderSearchView(el) {
+      const { tracks, artists, albums = [], playlists = [] } = state.searchData, topArtist = artists[0];
+      const cats = [["all","Всё"],["tracks","Треки"],["artists","Артисты"],["albums","Альбомы"],["playlists","Плейлисты"]];
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h2 class="text-xl font-black">${state.searchQuery ? `Поиск: «${esc(state.searchQuery)}»` : "Поиск"}</h2>
+          <div class="flex flex-wrap gap-1.5">${cats.map(([id,l]) => `<button onclick="runSearch('${id}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${state.searchCategory===id?'accent-bg':'bg-white/8 hover:bg-white/15'}">${l}</button>`).join("")}</div>
+        </div>
+        ${topArtist && (state.searchCategory === "all" || state.searchCategory === "artists") ? `
+          <div class="glass-panel rounded-3xl p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div onclick="openArtistPage('${escJs(topArtist.id)}')" class="flex items-center gap-4 cursor-pointer min-w-0">
+              <div class="w-20 h-20 shrink-0 shadow-xl rounded-full">${renderCoverBox(topArtist.avatar, topArtist.name, "rounded-full")}</div>
+              <div class="min-w-0"><div class="text-[11px] uppercase font-bold tracking-wider accent-text">Артист</div><div class="text-2xl font-black truncate hover:underline">${esc(topArtist.name)}</div><div class="text-xs text-zinc-400">${esc(topArtist.subscribers || "Открыть треки, альбомы и EP")}</div></div>
+            </div>
+            <div class="flex gap-2 shrink-0">
+              <button onclick="openArtistPage('${escJs(topArtist.id)}')" class="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold">Открыть</button>
+              <button onclick="toggleSubscribe(artistRegistry.get('${escJs(topArtist.id)}'))" class="px-4 py-2 rounded-full text-xs font-bold ${state.subIds.has(topArtist.id)?'bg-white/15':'accent-bg accent-shadow'}">${state.subIds.has(topArtist.id) ? "✓ Подписан" : "+ Подписаться"}</button>
+            </div>
+          </div>
+        ` : ""}
+        ${albums.length && (state.searchCategory === "all" || state.searchCategory === "albums") ? `<div class="mb-6"><h3 class="text-sm font-extrabold text-zinc-300 uppercase tracking-wider mb-3">Альбомы</h3><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">${albums.slice(0, state.searchCategory === "all" ? 5 : 12).map(renderAlbumCard).join("")}</div></div>` : ""}
+        ${playlists.length && (state.searchCategory === "all" || state.searchCategory === "playlists") ? `<div class="mb-6"><h3 class="text-sm font-extrabold text-zinc-300 uppercase tracking-wider mb-3">Плейлисты</h3><div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5">${playlists.slice(0, state.searchCategory === "all" ? 5 : 10).map(renderAlbumCard).join("")}</div></div>` : ""}
+        ${(state.searchCategory === "all" || state.searchCategory === "tracks") ? `<h3 class="text-sm font-extrabold text-zinc-300 uppercase tracking-wider mb-2">Треки (${tracks.length})</h3><div class="space-y-1">${tracks.length ? tracks.map((t, i) => renderTrackRow(t, i, "search")).join("") : '<div class="glass-panel rounded-2xl p-6 text-center text-sm text-zinc-400">Ничего не найдено.</div>'}</div>` : ""}
+      `;
+    }
+
+    function renderWaveView(el) { el.innerHTML = `<div class="glass-panel rounded-3xl p-6 text-center mb-6"><div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-400/15 text-yellow-300 text-xs font-bold mb-2">Умная волна по подпискам и лайкам</div><h1 class="text-2xl sm:text-3xl font-black mb-1">Поток под твой вкус</h1><p class="text-xs text-zinc-400 mb-3">♥ Любимых: ${state.likedIds.size} · ★ Подписок: ${state.subscriptions.length}</p><div class="relative mx-auto w-full max-w-md h-56 flex items-center justify-center my-2"><canvas id="wave-orb-canvas" class="w-full h-full block"></canvas><button onclick="launchSmartWave()" class="absolute px-6 py-3 rounded-full accent-bg font-black text-sm flex items-center gap-2 hover:scale-105 transition accent-shadow"><i data-lucide="play" class="w-4 h-4 fill-current"></i> Запустить волну</button></div>${state.waveBasis.length ? `<div class="flex flex-wrap justify-center gap-1.5 mt-3">${state.waveBasis.map(b => `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 font-semibold">${esc(b)}</span>`).join("")}</div>` : ""}</div><div class="space-y-1">${state.waveTracks.map((t, i) => renderTrackRow(t, i, "wave")).join("")}</div>`; }
+    async function launchSmartWave() { showToast("Подбираем волну...", "sparkles"); try { const d = await (await fetch(`${API}/api/wave?uncensored=${state.explicitEnabled}`)).json(); state.waveTracks = d.tracks || []; state.waveBasis = d.basis || []; registerTracks("wave", state.waveTracks); if (state.activeTab === "wave") renderCurrentView(); if (state.waveTracks.length) playFromList("wave", 0); } catch { showToast("Ошибка волны", "alert-triangle"); } }
+    function renderLibraryView(el) { el.innerHTML = `<div class="glass-panel rounded-3xl p-6 mb-6 flex items-center justify-between"><div class="flex items-center gap-4"><div class="w-20 h-20 rounded-2xl flex items-center justify-center" style="background:linear-gradient(135deg,#FA243C,#6366F1);"><i data-lucide="heart" class="w-9 h-9 text-white fill-current"></i></div><div><h1 class="text-3xl font-black">Любимые</h1><div class="text-xs text-zinc-400">${state.likedTracks.length} треков</div></div></div>${state.likedTracks.length ? `<button onclick="playFromList('liked', 0)" class="px-5 py-2.5 rounded-full accent-bg font-bold text-xs">▶ Слушать</button>` : ""}</div><div class="space-y-1">${state.likedTracks.length ? state.likedTracks.map((t, i) => renderTrackRow(t, i, "liked")).join("") : '<div class="glass-panel rounded-2xl p-8 text-center text-sm text-zinc-400">Ставь ♥ трекам — они появятся здесь.</div>'}</div>`; }
+    function renderSubsView(el) { el.innerHTML = `<h1 class="text-2xl font-black mb-4">Мои подписки (${state.subscriptions.length})</h1>${state.subscriptions.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">${state.subscriptions.map(a => `<div class="surface-card rounded-2xl p-4 text-center flex flex-col items-center gap-2"><div onclick="openArtistPage('${escJs(a.id)}')" class="w-24 h-24 cursor-pointer rounded-full">${renderCoverBox(a.avatar, a.name, "rounded-full")}</div><div onclick="openArtistPage('${escJs(a.id)}')" class="font-bold text-sm truncate w-full cursor-pointer hover:underline">${esc(a.name)}</div><button onclick="toggleSubscribe(artistRegistry.get('${escJs(a.id)}'))" class="text-[11px] px-3 py-1 rounded-full bg-white/10 hover:bg-red-500/20">Отписаться</button></div>`).join("")}</div>` : '<div class="glass-panel rounded-2xl p-8 text-center text-sm text-zinc-400">Найди артиста в поиске и подпишись.</div>'}`; }
+    function renderHistoryView(el) { el.innerHTML = `<div class="flex items-center justify-between mb-4"><h1 class="text-2xl font-black">История</h1><button onclick="fetch('/api/history',{method:'DELETE'}).then(()=>{state.historyTracks=[];renderCurrentView();})" class="px-3.5 py-1.5 rounded-xl bg-white/10 text-xs font-bold">Очистить</button></div><div class="space-y-1">${state.historyTracks.length ? state.historyTracks.map((t, i) => renderTrackRow(t, i, "history")).join("") : '<div class="glass-panel rounded-2xl p-8 text-center text-sm text-zinc-400">История пуста.</div>'}</div>`; }
+    function renderPlaylistDetailView(el) { const d = state.activePlaylistData; if (!d) return; el.innerHTML = `<div class="glass-panel rounded-3xl p-6 mb-6 flex items-center justify-between"><div><div class="text-xs uppercase font-bold accent-text">Плейлист</div><h1 class="text-3xl font-black">${esc(d.playlist.name)}</h1></div><div class="flex gap-2">${d.tracks.length ? `<button onclick="playFromList('playlist',0)" class="px-5 py-2.5 rounded-full accent-bg text-xs font-bold">▶ Слушать</button>` : ""}<button onclick="deleteActivePlaylist()" class="px-4 py-2.5 rounded-full bg-red-500/15 text-red-400 text-xs font-bold">Удалить</button></div></div><div class="space-y-1">${d.tracks.map((t, i) => renderTrackRow(t, i, "playlist", d.playlist.id)).join("")}</div>`; }
+
+    function renderLyricsHTML(size = "text-xl sm:text-3xl") { if (state.lyrics.length) return state.lyrics.map((l, i) => `<div data-lyric-idx="${i}" onclick="seekTo(${l.time})" class="lyric-line ${size} font-extrabold cursor-pointer leading-snug ${i===state.activeLyricIdx?'active':''}">${esc(l.text)}</div>`).join(""); if (state.plainLyrics) return `<pre class="whitespace-pre-wrap font-sans text-base text-zinc-300 leading-relaxed">${esc(state.plainLyrics)}</pre>`; return `<div class="text-sm text-zinc-400 py-6">Текст не найден.</div>`; }
+    function renderChordsPanelHTML(compact = false) {
+      const cd = state.chordsData, chs = [...new Set(extractChords(cd.saved_text).map(c => transposeChord(c, state.chordTranspose)))];
+      return `<div class="space-y-4"><div class="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-2"><div class="text-xs font-bold uppercase text-zinc-400">Табы и аккорды онлайн</div>${cd.songsterr?.length ? cd.songsterr.map(s => `<a href="${esc(s.url)}" target="_blank" class="flex items-center justify-between p-2 rounded-xl bg-white/5 hover:bg-white/12 text-xs"><span class="truncate font-semibold">${esc(s.artist)} — ${esc(s.title)}</span><span class="text-[10px] px-2 py-0.5 rounded-full accent-bg font-bold ml-2 shrink-0">Songsterr ↗</span></a>`).join("") : '<div class="text-xs text-zinc-500">Быстрый поиск табов:</div>'}<div class="flex flex-wrap gap-1.5 pt-1">${(cd.links || []).map(l => `<a href="${esc(l.url)}" target="_blank" class="px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold">${esc(l.name)} ↗</a>`).join("")}</div></div>${cd.saved_text ? `<div class="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-bold">Строй: <span class="accent-text">${esc(cd.tuning)}</span></span><div class="flex items-center gap-1.5"><button onclick="state.chordTranspose--;renderCurrentView();" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold">−½</button><span class="text-xs font-mono w-8 text-center">${state.chordTranspose>0?'+':''}${state.chordTranspose}</span><button onclick="state.chordTranspose++;renderCurrentView();" class="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold">+½</button><button onclick="state.chordAutoScroll=!state.chordAutoScroll;renderCurrentView();" class="px-2.5 py-1 rounded-lg text-xs font-bold ${state.chordAutoScroll?'accent-bg':'bg-white/10'}">Автоскролл</button></div></div>${chs.length ? `<div class="flex gap-2 overflow-x-auto pb-1">${chs.map(renderChordSVG).join("")}</div>` : ""}<pre id="chords-preview-box" class="whitespace-pre-wrap font-mono text-xs sm:text-sm leading-relaxed max-h-72 overflow-y-auto bg-black/30 p-3.5 rounded-xl">${formatChordsBlock(cd.saved_text, state.chordTranspose)}</pre></div>` : ""}${!compact ? `<div class="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2"><div class="text-xs font-bold">Свои аккорды / табы</div><input id="chords-tuning-input" value="${esc(cd.tuning)}" class="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-1.5 text-xs" /><textarea id="chords-editor-text" rows="5" class="w-full bg-black/30 border border-white/10 rounded-xl p-3 font-mono text-xs" placeholder="Am          F&#10;Строчка текста...">${esc(cd.saved_text)}</textarea><button onclick="saveTrackChords()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Сохранить</button></div>` : ""}</div>`;
+    }
+    function renderLyricsAndChordsView(el) { const t = state.currentTrack; el.innerHTML = `<div class="glass-panel rounded-3xl p-6"><div class="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-white/10"><div class="flex items-center gap-3"><div class="w-14 h-14 shrink-0">${renderCoverBox(t?.cover, t?.title || "♪")}</div><div><h2 class="text-xl font-black">${esc(t?.title || "Включи трек")}</h2><div class="text-xs text-zinc-400">${esc(t?.artist || "")}</div></div></div><div class="flex gap-2"><button onclick="state.lyricsSubTab='lyrics';renderCurrentView();" class="px-4 py-2 rounded-full text-xs font-bold ${state.lyricsSubTab==='lyrics'?'accent-bg':'bg-white/10'}">Текст & Sing</button><button onclick="state.lyricsSubTab='chords';renderCurrentView();" class="px-4 py-2 rounded-full text-xs font-bold ${state.lyricsSubTab==='chords'?'accent-bg':'bg-white/10'}">🎸 Аккорды / Табы</button></div></div>${state.lyricsSubTab==="lyrics" ? `<div class="flex items-center gap-3 mb-5 bg-white/5 p-3 rounded-2xl border border-white/10 max-w-sm"><i data-lucide="mic-off" class="w-4 h-4 accent-text"></i><span class="text-xs font-bold">Apple Sing</span><input type="range" min="0" max="100" value="${state.vocalReduce}" oninput="state.vocalReduce=parseInt(this.value);engine.init();engine.applyAllFX();document.getElementById('sing-v').textContent=this.value+'%';" class="flex-1" /><span id="sing-v" class="text-xs font-mono accent-text w-8">${state.vocalReduce}%</span></div><div class="space-y-4 max-h-[54vh] overflow-y-auto pr-2">${renderLyricsHTML()}</div>` : renderChordsPanelHTML(false)}</div>`; }
+    function renderCustomizeView(el) { const sw = ["#1DB954","#FA243C","#FFCC00","#FF5500","#a855f7","#38bdf8","#ec4899"]; el.innerHTML = `<h1 class="text-2xl font-black mb-5">Кастомизация</h1><div class="grid grid-cols-1 lg:grid-cols-2 gap-5"><div class="glass-panel rounded-3xl p-6 space-y-4"><h2 class="text-base font-extrabold">Свой фон (Видео .mp4/.webm или Картинка)</h2><input type="file" accept="video/mp4,video/webm,image/*" onchange="uploadCustomBg(this)" class="text-xs text-zinc-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-white/15 file:text-white file:font-bold cursor-pointer" /><div class="flex gap-2"><button onclick="state.customBgUrl='';applyCustomization();savePrefs();" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold">Убрать фон</button><button onclick="toggleNewYearMode()" class="px-4 py-2 rounded-xl text-xs font-bold ${state.newYear?'accent-bg':'bg-white/10'}">🎄 Новый год: ${state.newYear?'ВКЛ':'ВЫКЛ'}</button></div></div><div class="glass-panel rounded-3xl p-6 space-y-4"><h2 class="text-base font-extrabold">Цвета и стекло</h2><div class="flex flex-wrap items-center gap-2">${sw.map(c => `<button onclick="state.customAccent='${c}';applyCustomization();savePrefs();renderCurrentView();" class="w-7 h-7 rounded-full border-2 ${state.customAccent===c?'border-white':'border-transparent'}" style="background:${c}"></button>`).join("")}<input type="color" value="${state.customAccent||'#1DB954'}" onchange="state.customAccent=this.value;applyCustomization();savePrefs();" class="w-8 h-8 bg-transparent border-0" /><button onclick="state.customAccent='';applyCustomization();savePrefs();renderCurrentView();" class="text-xs px-2.5 py-1 rounded-lg bg-white/10">По теме</button></div><div><div class="flex justify-between text-xs mb-1"><span>Размытие</span><span>${state.glassBlur}px</span></div><input type="range" min="0" max="48" value="${state.glassBlur}" oninput="state.glassBlur=parseInt(this.value);applyCustomization();savePrefs();" class="w-full" /></div><div><div class="flex justify-between text-xs mb-1"><span>Яркость фона</span><span>${Math.round(state.bgBrightness*100)}%</span></div><input type="range" min="0.1" max="1" step="0.05" value="${state.bgBrightness}" oninput="state.bgBrightness=parseFloat(this.value);applyCustomization();savePrefs();" class="w-full" /></div><div><div class="flex justify-between text-xs mb-1"><span>Плотность панелей</span><span>${Math.round(state.panelAlpha*100)}%</span></div><input type="range" min="0.2" max="0.95" step="0.05" value="${state.panelAlpha}" oninput="state.panelAlpha=parseFloat(this.value);applyCustomization();savePrefs();" class="w-full" /></div></div></div>`; }
+    async function uploadCustomBg(inp) { const f = inp.files?.[0]; if (!f) return; const fd = new FormData(); fd.append("file", f); const r = await fetch(`${API}/api/custom/bg`, { method: "POST", body: fd }); const d = await r.json(); if (!r.ok) return showToast(d.detail || "Ошибка", "alert-triangle"); state.customBgUrl = d.url; state.customBgKind = d.kind; applyCustomization(); savePrefs(); showToast("Фон установлен!", "sparkles"); }
+    function renderEQView(el) { el.innerHTML = `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6"><div class="glass-panel rounded-3xl p-6"><div class="flex justify-between mb-4"><h2 class="text-lg font-black">10-полосный EQ</h2><select onchange="state.eqPreset=this.value;state.eqGains=[...EQ_PRESETS[this.value]];engine.init();engine.applyAllFX();savePrefs();renderCurrentView();" class="bg-white/10 rounded-xl px-3 py-1.5 text-xs font-bold">${Object.keys(EQ_PRESETS).map(p => `<option value="${p}" ${state.eqPreset===p?'selected':''} class="bg-zinc-900">${p}</option>`).join("")}</select></div><div class="flex items-end justify-between gap-1 bg-black/25 rounded-2xl p-4 overflow-x-auto">${EQ_FREQS.map((f, i) => `<div class="flex flex-col items-center gap-2 min-w-[32px]"><span id="eq-v-${i}" class="text-[10px] font-mono accent-text">${state.eqGains[i]}</span><input type="range" min="-12" max="12" step="1" value="${state.eqGains[i]}" oninput="state.eqGains[${i}]=parseFloat(this.value);document.getElementById('eq-v-${i}').textContent=this.value;engine.init();engine.applyAllFX();savePrefs();" class="eq-slider" /><span class="text-[10px] text-zinc-400">${f>=1000?(f/1000)+'k':f}</span></div>`).join("")}</div></div><div class="glass-panel rounded-3xl p-6 space-y-4"><h2 class="text-lg font-black">Эффекты & Crossfade</h2><div class="bg-white/5 rounded-2xl p-4"><div class="flex justify-between text-xs font-bold mb-2"><span>Crossfade</span><span id="cf-v" class="accent-text">${state.crossfadeSec} сек</span></div><input type="range" min="0" max="12" value="${state.crossfadeSec}" oninput="state.crossfadeSec=parseInt(this.value);document.getElementById('cf-v').textContent=this.value+' сек';savePrefs();" class="w-full" /></div><div class="grid grid-cols-3 gap-2"><button onclick="setFX('slowed')" class="py-2 rounded-xl text-xs font-bold ${state.playbackRate<0.9?'accent-bg':'bg-white/8'}">Slowed + Reverb</button><button onclick="setFX('normal')" class="py-2 rounded-xl text-xs font-bold ${state.playbackRate===1&&state.reverbMix===0?'accent-bg':'bg-white/8'}">Оригинал</button><button onclick="setFX('nightcore')" class="py-2 rounded-xl text-xs font-bold ${state.playbackRate>1.1?'accent-bg':'bg-white/8'}">Nightcore</button></div><div class="grid grid-cols-2 gap-3"><button onclick="state.spatialAudio=!state.spatialAudio;engine.init();engine.applyAllFX();renderCurrentView();" class="p-3 rounded-2xl text-xs font-bold ${state.spatialAudio?'accent-bg':'bg-white/8'}">Spatial: ${state.spatialAudio?'ВКЛ':'ВЫКЛ'}</button><button onclick="state.normalize=!state.normalize;engine.init();engine.applyAllFX();renderCurrentView();" class="p-3 rounded-2xl text-xs font-bold ${state.normalize?'bg-emerald-500/20 text-emerald-300':'bg-white/8'}">Нормализация: ${state.normalize?'ВКЛ':'ВЫКЛ'}</button></div></div></div>`; }
+    function setFX(m) { if (m === "slowed") { state.playbackRate = 0.82; state.reverbMix = 0.52; } else if (m === "nightcore") { state.playbackRate = 1.25; state.reverbMix = 0.12; } else { state.playbackRate = 1; state.reverbMix = 0; } engine.init(); engine.applyAllFX(); renderCurrentView(); }
+    function renderWrappedView(el) { const s = state.stats; el.innerHTML = `<div class="glass-panel rounded-3xl p-6 mb-6"><h1 class="text-3xl font-black mb-5">Wrapped</h1><div class="grid grid-cols-3 gap-4"><div class="bg-white/5 rounded-2xl p-5"><div class="text-xs text-zinc-400">Прослушиваний</div><div class="text-3xl font-black accent-text">${s.total_plays}</div></div><div class="bg-white/5 rounded-2xl p-5"><div class="text-xs text-zinc-400">Любимых / Подписок</div><div class="text-3xl font-black">${s.total_liked} / ${s.total_subs}</div></div><div class="bg-white/5 rounded-2xl p-5"><div class="text-xs text-zinc-400">Топ артист</div><div class="text-xl font-black truncate mt-1">${esc(s.top_artists?.[0]?.artist || "—")}</div></div></div></div><div class="space-y-1">${(s.top_tracks || []).map((t, i) => renderTrackRow(t, i, "top")).join("")}</div>`; }
+
+    /* -------------------- SIDEBAR & MODALS -------------------- */
+    function renderSidebarPlaylists() { document.getElementById("sidebar-playlists").innerHTML = state.playlists.length ? state.playlists.map(p => `<button onclick="openPlaylistView('${escJs(p.id)}')" class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition text-left ${state.activeTab==='playlist'&&state.activePlaylistId===p.id?'bg-white/12 accent-text font-bold':'text-zinc-300 hover:bg-white/10'}"><span class="truncate">${esc(p.name)}</span><span class="text-[10px] text-zinc-500 ml-2">${p.count}</span></button>`).join("") : '<div class="px-2 py-1 text-[11px] text-zinc-500">Нет плейлистов</div>'; }
+    async function openPlaylistView(id) { state.activePlaylistId = id; const r = await fetch(`${API}/api/playlists/${encodeURIComponent(id)}`); if (!r.ok) return; state.activePlaylistData = await r.json(); registerTracks("playlist", state.activePlaylistData.tracks || []); state.activeTab = "playlist"; updateNavActive(""); renderCurrentView(); }
+    async function deleteActivePlaylist() { await fetch(`${API}/api/playlists/${encodeURIComponent(state.activePlaylistId)}`, { method: "DELETE" }); await loadPlaylists(); switchTab("library"); }
+    async function removeTrackFromPlaylist(pid, tid) { await fetch(`${API}/api/playlists/${encodeURIComponent(pid)}/tracks/${encodeURIComponent(tid)}`, { method: "DELETE" }); await loadPlaylists(); openPlaylistView(pid); }
+    function setRightPanelTab(tab) { state.rightPanelTab = tab; ["queue","lyrics","chords"].forEach(t => document.getElementById(`rp-tab-${t}`).className = `py-1.5 rounded-lg text-[11px] font-bold transition ${t===tab?"bg-white/10 text-white":"text-zinc-400 hover:text-white"}`); renderRightPanel(); }
+    function renderRightPanel() {
+      const el = document.getElementById("right-panel-content");
+      if (state.rightPanelTab === "queue") el.innerHTML = state.queue.length ? state.queue.map((t, i) => `<div onclick="playFromQueue(${i},false)" class="flex items-center gap-2.5 p-2 rounded-xl cursor-pointer ${i===state.queueIndex?'bg-white/12 border border-white/15':'hover:bg-white/8'}"><div class="w-9 h-9 shrink-0">${renderCoverBox(t.cover, t.title, "rounded-lg")}</div><div class="min-w-0 flex-1"><div class="text-xs font-bold truncate ${i===state.queueIndex?'accent-text':''}">${esc(t.title)}</div><div class="text-[11px] text-zinc-400 truncate">${esc(t.artist)}</div></div></div>`).join("") : '<div class="text-xs text-zinc-500 py-4">Очередь пуста.</div>';
+      else if (state.rightPanelTab === "lyrics") el.innerHTML = `<div class="space-y-3 py-2">${renderLyricsHTML("text-sm")}</div>`;
+      else { el.innerHTML = renderChordsPanelHTML(true); lucide.createIcons({ nodes: [el] }); }
+    }
+    function toggleRightPanel() { const r = document.getElementById("right-panel"); r.classList.toggle("hidden"); r.classList.toggle("xl:flex"); r.classList.toggle("flex"); }
+    function toggleMobileSidebar(s) { document.getElementById("sidebar").classList.toggle("-translate-x-full", !s); document.getElementById("mobile-overlay").classList.toggle("hidden", !s); }
+    function openModal(h) { const bd = document.getElementById("modal-backdrop"); document.getElementById("modal-content").innerHTML = h; bd.classList.remove("hidden"); bd.classList.add("flex"); lucide.createIcons(); }
+    function closeModal() { const bd = document.getElementById("modal-backdrop"); bd.classList.add("hidden"); bd.classList.remove("flex"); }
+
+    function openNetworkModal() {
+      openModal(`
+        <h2 class="text-lg font-black mb-3 flex items-center gap-2"><i data-lucide="globe" class="w-5 h-5 accent-text"></i> Сеть: с VPN и без VPN</h2>
+        <div class="bg-white/5 rounded-2xl p-4 border border-white/10 space-y-3">
+          <div class="grid grid-cols-3 gap-2">${[["auto","Авто"],["proxy","Через прокси"],["direct","Напрямую"]].map(([m,l]) => `<button onclick="setNetworkSettings('${m}')" class="py-2 rounded-xl text-xs font-bold ${state.networkMode===m?'accent-bg':'bg-white/10'}">${l}</button>`).join("")}</div>
+          <div class="flex gap-2"><input id="net-proxy-inp" value="${esc(state.proxyUrl)}" class="flex-1 bg-black/30 border border-white/15 rounded-xl px-3 py-2 text-xs" placeholder="http://127.0.0.1:10809" /><button onclick="setNetworkSettings(state.networkMode)" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Применить</button></div>
+        </div>
+      `);
+    }
+    async function setNetworkSettings(mode) { const st = await (await fetch(`${API}/api/network`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode, proxy_url: document.getElementById("net-proxy-inp")?.value ?? state.proxyUrl }) })).json(); updateNetworkBadge(st); closeModal(); showToast(`Сеть: ${st.proxy_active ? "VPN/Прокси" : "Прямой"}`, "globe"); }
+    function updateNetworkBadge(st) { state.networkMode = st.network_mode; state.proxyUrl = st.proxy_url; state.proxyActive = st.proxy_active; const lbl = document.getElementById("net-badge-label"); lbl.textContent = st.proxy_active ? "VPN/Прокси" : "Прямой"; lbl.className = st.proxy_active ? "font-bold text-emerald-400" : "font-bold text-sky-400"; }
+
+    function openImportModal() { openModal(`<div class="flex items-center justify-between mb-4"><h2 class="text-xl font-black">Импорт треков</h2><button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-white/10"><i data-lucide="x" class="w-5 h-5"></i></button></div><div class="bg-white/5 rounded-2xl p-4 border border-white/10 mb-3"><div class="text-xs font-bold mb-1.5">1. По ссылке (SoundCloud или Spotify трек/плейлист)</div><div class="flex gap-2"><input id="imp-url" class="flex-1 bg-black/30 border border-white/10 rounded-xl px-3 py-2 text-xs" placeholder="https://soundcloud.com/... или https://open.spotify.com/..." /><button onclick="doImportUrl()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Импорт</button></div></div><div class="bg-white/5 rounded-2xl p-4 border border-white/10 mb-3"><div class="text-xs font-bold mb-1.5">2. Списком (Исполнитель - Название)</div><input id="imp-pl" class="w-full bg-black/30 border border-white/10 rounded-xl px-3 py-1.5 text-xs mb-2" placeholder="Название плейлиста" /><textarea id="imp-txt" rows="3" class="w-full bg-black/30 border border-white/10 rounded-xl p-2.5 text-xs mb-2"></textarea><button onclick="doImportText()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Добавить</button></div><div class="bg-white/5 rounded-2xl p-4 border border-dashed border-white/20 text-center"><div class="text-xs font-bold mb-2">3. Локальные аудиофайлы (MP3 / FLAC / WAV)</div><input type="file" accept="audio/*" multiple onchange="doImportLocal(this)" class="text-xs text-zinc-300" /></div>`); }
+    async function doImportUrl() { const url = document.getElementById("imp-url").value.trim(); if (!url) return; showToast("Импортируем...", "download-cloud"); const r = await fetch(`${API}/api/import/url`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) }); const d = await r.json(); if (!r.ok) return showToast(d.detail || "Ошибка", "alert-triangle"); await loadLiked(true); await loadPlaylists(); closeModal(); showToast(`Импортировано: ${d.imported}`, "check-circle"); }
+    async function doImportText() { const text = document.getElementById("imp-txt").value.trim(); if (!text) return; const d = await (await fetch(`${API}/api/import/text`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, playlist_name: document.getElementById("imp-pl").value.trim() }) })).json(); await loadLiked(true); await loadPlaylists(); closeModal(); showToast(`Добавлено: ${d.imported}`, "check-circle"); }
+    async function doImportLocal(inp) { if (!inp.files?.length) return; const fd = new FormData(); Array.from(inp.files).forEach(f => fd.append("files", f)); const d = await (await fetch(`${API}/api/import/local`, { method: "POST", body: fd })).json(); await loadLiked(true); closeModal(); showToast(`Загружено: ${d.imported}`, "music"); }
+    function openCreatePlaylistModal() { openModal(`<h2 class="text-lg font-black mb-3">Новый плейлист</h2><input id="new-pl-name" class="w-full bg-white/8 rounded-xl px-4 py-2 text-sm mb-4" placeholder="Название..." onkeydown="if(event.key==='Enter') createPl()" /><div class="flex justify-end gap-2"><button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-white/10 text-xs">Отмена</button><button onclick="createPl()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">Создать</button></div>`); }
+    async function createPl() { const name = document.getElementById("new-pl-name").value.trim(); if (!name) return; await fetch(`${API}/api/playlists`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) }); await loadPlaylists(); closeModal(); }
+    let modalTrackRef = null;
+    function openAddToPlaylistModal(t) { if (!t) return; modalTrackRef = t; openModal(`<h2 class="text-lg font-black mb-3">Добавить в плейлист</h2><div class="space-y-2 mb-4">${state.playlists.map(p => `<button onclick="addToPl('${escJs(p.id)}','${escJs(p.name)}')" class="w-full p-2.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs font-bold text-left">${esc(p.name)} (${p.count})</button>`).join("") || '<div class="text-xs text-zinc-400">Создай ниже:</div>'}</div><div class="flex gap-2"><input id="qpl-n" class="flex-1 bg-white/8 rounded-xl px-3 py-2 text-xs" placeholder="Новый плейлист..." /><button onclick="createAndAddPl()" class="px-4 py-2 rounded-xl accent-bg text-xs font-bold">+</button></div>`); }
+    async function addToPl(pid, n) { await fetch(`${API}/api/playlists/${encodeURIComponent(pid)}/tracks`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(modalTrackRef) }); await loadPlaylists(); closeModal(); showToast(`В «${n}»`, "check-circle"); }
+    async function createAndAddPl() { const n = document.getElementById("qpl-n").value.trim(); if (!n) return; const pl = await (await fetch(`${API}/api/playlists`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: n }) })).json(); await addToPl(pl.id, pl.name); }
+    function openSleepTimerModal() { openModal(`<h2 class="text-lg font-black mb-3">Таймер сна</h2><div class="grid grid-cols-2 gap-2">${[15,30,45,60].map(m => `<button onclick="setSleep(${m})" class="p-3 rounded-xl bg-white/10 text-xs font-bold">${m} мин</button>`).join("")}<button onclick="setSleep('track')" class="col-span-2 p-3 rounded-xl bg-white/10 text-xs font-bold">До конца трека</button><button onclick="setSleep(0)" class="col-span-2 p-2 rounded-xl bg-red-500/15 text-red-400 text-xs font-bold">Выключить</button></div>`); }
+    function setSleep(v) { if (v === 0) { state.sleepTimerEnd = null; state.sleepAfterTrack = false; document.getElementById("sleep-timer-label").textContent = "Сон"; } else if (v === "track") { state.sleepTimerEnd = null; state.sleepAfterTrack = true; document.getElementById("sleep-timer-label").textContent = "1 трек"; } else { state.sleepAfterTrack = false; state.sleepTimerEnd = Date.now() + v * 60000; } closeModal(); }
+    function toggleExplicitMode() { state.explicitEnabled = !state.explicitEnabled; document.getElementById("explicit-badge-state").textContent = state.explicitEnabled ? "ВКЛ" : "СКРЫТО"; savePrefs(); }
+    function openFullscreenPlayer() { if (!state.currentTrack) return; document.getElementById("fs-lyrics-box").innerHTML = renderLyricsHTML("text-xl sm:text-2xl"); const fs = document.getElementById("fullscreen-player"); fs.classList.remove("hidden"); fs.classList.add("flex"); }
+    function closeFullscreenPlayer() { const fs = document.getElementById("fullscreen-player"); fs.classList.add("hidden"); fs.classList.remove("flex"); }
+
+    /* -------------------- LOOP & BOOTSTRAP -------------------- */
+    function drawWaveOrb() {
+      const c = document.getElementById("wave-orb-canvas"); if (!c) return;
+      const r = c.getBoundingClientRect(); if (c.width !== Math.floor(r.width) || c.height !== Math.floor(r.height)) { c.width = Math.floor(r.width) || 300; c.height = Math.floor(r.height) || 220; }
+      const ctx = c.getContext("2d"); ctx.clearRect(0, 0, c.width, c.height);
+      const cx = c.width / 2, cy = c.height / 2, t = performance.now() * 0.002, e = engine.getEnergy(), baseR = Math.min(cx, cy) * 0.56 + e.bass * 26;
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+      for (let l = 0; l < 3; l++) {
+        ctx.beginPath();
+        for (let i = 0; i <= 72; i++) { const a = (i / 72) * Math.PI * 2, rad = baseR + Math.sin(a * (3 + l) + t * (1.4 + l * 0.4)) * (10 + e.mid * 24) + l * 10; i === 0 ? ctx.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad) : ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad); }
+        ctx.closePath(); ctx.strokeStyle = l === 0 ? accent : (l === 1 ? "rgba(250,36,60,0.55)" : "rgba(99,102,241,0.45)"); ctx.lineWidth = 3 - l * 0.7; ctx.stroke();
+      }
+    }
+
+    let lastSec = -1;
+    function mainLoop() {
+      const el = engine.currentAudio, cur = el ? (el.currentTime || 0) : 0, dur = getSafeDuration(el);
+      if (!state.isDraggingSeek) {
+        if (Math.floor(cur) !== lastSec) { lastSec = Math.floor(cur); document.getElementById("player-time-current").textContent = formatTime(cur); }
+        document.getElementById("seek-fill").style.width = `${dur > 0 ? Math.min(100, (cur / dur) * 100) : 0}%`;
+      }
+      if (state.isPlaying) {
+        if (state.lyrics.length) {
+          let aIdx = -1; for (let i = 0; i < state.lyrics.length; i++) if (cur >= state.lyrics[i].time) aIdx = i;
+          if (aIdx !== state.activeLyricIdx) { state.activeLyricIdx = aIdx; document.querySelectorAll("[data-lyric-idx]").forEach(n => { const act = parseInt(n.dataset.lyricIdx) === aIdx; n.classList.toggle("active", act); if (act) n.scrollIntoView({ behavior: "smooth", block: "center" }); }); }
+        }
+        if (state.chordAutoScroll) { const b = document.getElementById("chords-preview-box"); if (b) b.scrollTop += 0.35; }
+        engine.updateSpatialPan();
+      }
+      if (state.sleepTimerEnd) {
+        const rem = state.sleepTimerEnd - Date.now();
+        if (rem <= 0) { state.sleepTimerEnd = null; engine.pauseAll(); document.getElementById("sleep-timer-label").textContent = "Сон"; }
+        else document.getElementById("sleep-timer-label").textContent = formatTime(rem / 1000);
+      }
+      if (state.activeTab === "wave") drawWaveOrb();
+      drawSnow();
+      requestAnimationFrame(mainLoop);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+      if (e.code === "ArrowRight") seekTo((engine.currentAudio.currentTime || 0) + 5);
+      if (e.code === "ArrowLeft") seekTo((engine.currentAudio.currentTime || 0) - 5);
+      if (e.code === "Escape") { closeFullscreenPlayer(); closeModal(); }
+    });
+
+    window.onload = async function () {
+      loadPrefs(); initGarland(); setupSeekBar(); setTheme(state.theme, true);
+      document.getElementById("volume-slider").value = state.volume;
+      document.getElementById("explicit-badge-state").textContent = state.explicitEnabled ? "ВКЛ" : "СКРЫТО";
+      fetch(`${API}/api/status`).then(r => r.json()).then(updateNetworkBadge).catch(() => {});
+      await Promise.all([loadLiked(), loadSubscriptions(), loadPlaylists(), loadStats()]);
+      switchTab("home"); renderRightPanel(); lucide.createIcons(); requestAnimationFrame(mainLoop);
+    };
+  </script>
+</body>
+</html>
